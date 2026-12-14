@@ -36,8 +36,17 @@
    - 测试数据软链：把主目录 `test/creditcard.csv.gz`、`test/germancredit.csv.gz` 的软链照原样建一份（指向 `data/` 下的源文件）；
    - 要看的本地资料：`docs/plans/`、`docs/references/`、`docs/spikes/` 等，可从主目录软链或复制；
    - 统一解释器：`~/.venvs/jep/bin/python`。
-4. **只改本卡 writeScopes 里的文件**。writeScopes 是写权限边界，不会因为用了 worktree 而放宽。
-5. 一次拿不到（claim 失败、写范围冲突）就停下报告，不要硬干。
+4. **确认 import 路径**：pytest 由 `pyproject.toml` 的 `pythonpath = ["src"]` 优先导入本 worktree 的 src。开工前自检一次，打印 `syriskmodels.__file__` 并确认是 `<当前 worktree>/src/syriskmodels/__init__.py`（不是 `/Users/siyuan/Documents/projects/riskmodels/src/syriskmodels/__init__.py`）：
+
+   ```bash
+   PYTHONPATH=src ~/.venvs/jep/bin/python -c "import syriskmodels; print(syriskmodels.__file__)"
+   # 或在 pytest 里临时加一条打印该值的用例（pytest -q -s 跑完即删，不提交）
+   ```
+
+   普通 `python -c "import syriskmodels"` 不经过 pytest 的 pythonpath，仍会走主树的 editable `.pth`（绝对路径），不能拿它当自检。
+   **禁止在 worktree 里 `pip install -e .`**：`~/.venvs/jep` 是共享 venv，它的 `__editable__.syriskmodels-*.pth` 全局只有一行，会把所有 worktree 一起改指到最后一个 install。
+5. **只改本卡 writeScopes 里的文件**。writeScopes 是写权限边界，不会因为用了 worktree 而放宽。
+6. 一次拿不到（claim 失败、写范围冲突）就停下报告，不要硬干。
 
 ## 4. 改、测、提交
 
@@ -90,6 +99,7 @@
 - [ ] 分支名合法（feature/ 或 bugfix/ 前缀），从最新 develop 切出
 - [ ] 在 `../riskmodels-wt/<分支名>` 里干活，不是在主工作树
 - [ ] 测试数据软链与本地资料已补
+- [ ] 确认 pytest 导入的是本 worktree 的 src（打印 `syriskmodels.__file__`）；没有在 worktree 里 `pip install -e .`
 - [ ] 只改 writeScopes 内的文件
 - [ ] 已在自己分支上 commit，没有改主工作树、没有 push
 - [ ] submit 里写了分支名 + HEAD sha + diff stat + 测试命令/退出码
