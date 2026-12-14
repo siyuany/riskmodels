@@ -15,7 +15,7 @@
 | 4 | **规则分箱的 Fisher 2×2 向量化** | 开（内部默认 `fisher_backend='vec'`） | `methods=[..., 'rule']` 的内核自动走向量化；底层 `rule_cut_search(..., fisher_backend='scipy')` 可做 A/B 回退 | W3 | 与 `scipy.stats.fisher_exact` 同一双侧口径（差分测试 ≤1e-9）；不新增公开 API 参数 |
 | 5 | **确定性变量顺序**（B-15） | 生效（缺陷修复） | `woebin` / `woebin_ply` / `x_variable` | W3 | 去掉 `set` 的交集序：同一输入在不同 `PYTHONHASHSEED` 下输出列序稳定（`x=None` 用 DataFrame 列序；显式 `x` 用用户顺序） |
 | 6 | **混合类型 object 列**（B-16） | 生效（缺陷修复） | `woebin` 的列预处理 | W3 | 只有「唯一值不可排序」的 object 列才转成字符串并 `logging.warn`（带变量名）；`int+float` 这类可排序混合列**不**归一 |
-| 7 | **全好数据 lift 守卫**（B-17） | 生效（缺陷修复） | `binning_format` / `scs_bins_to_df` 路径 | W3 | 全好样本（坏样本为 0）时 `lift` 为 NaN，不再发 `RuntimeWarning`；非空正常数据的 lift 不变 |
+| 7 | **全好数据 lift 守卫**（B-17） | 生效（缺陷修复） | `binning_format` / `sc_bins_to_df` 路径 | W3 | 全好样本（坏样本为 0）时 `lift` 为 NaN，不再发 `RuntimeWarning`；非空正常数据的 lift 不变 |
 
 ## 2. 建模（`syriskmodels.models`）
 
