@@ -163,11 +163,13 @@ print(report[['variable', 'window', 'status', 'iv_ratio', 'psi',
 ```
 PSI_decision <= psi_soft_eff
 IV_valid / max(IV_train, 1e-6) >= iv_ratio_min
-trend >= trend_min    （或 箱数<3 / trend 不可评估时跳过）
+trend >= trend_min    （仅当 箱数<3 时 trend_status='skipped' 跳过；
+                       trend_status='not_evaluable' 视为不通过）
 ```
 
 - 多窗口 `valid` 时：`PSI_decision = max_w PSI_w`（最差窗口），`iv_ratio` 取最小；
-  每个窗口一行报告；`window='overall'` 只用于全窗 skipped 的场景。
+  报告**每窗一行 + 一行 `window='overall'`**（只要 `len(windows)>1` 就追加 overall，
+  无论窗口可用与否；overall 的数值取最差窗口/全局判定）。
 - 不通过且 `valid_checks < max_valid_checks` 且 `n_bins > min_bins`：选
   **训练 IV 损失最小**的相邻对合并（tie-break：badprob gap 小 → 更左），**选对过程
   不看 valid**；然后重新 gate 一次；`valid_checks` 最多 `max_valid_checks`。
@@ -183,8 +185,8 @@ trend >= trend_min    （或 箱数<3 / trend 不可评估时跳过）
 | --- | --- |
 | `'none'` | 不做 gate、不合并；只出报告（`status` 只可能是 OK/SKIPPED）。要真正确认就**不能**用 none |
 | `'post_merge'`（默认） | 初始 gate 不通过/PSI 高时，先按「最小 max_w PSI → min Σ PSI → tie-break」逐对合并到 ≤psi_soft（或到 `min_bins`）；仍 >psi_hard 强制合并到地板上限；用尽仍不过 → `UNSTABLE` |
-| `'hard'` | **候选层约束只对 tree 内核生效**（且 search 期未启用 WOE 平滑；多窗口时内核用第一个窗口做候选约束）：粗分箱搜索候选先要求 `PSI <= psi_hard`。**chi2 没有候选级约束，只走 post_merge 兜底**；此后所有模式仍走 post_merge 兜底 |
-| `'soft'` | **候选级软惩罚同样只对 tree 内核生效**（条件同上）：目标函数 `J = IV − λ·max(0, PSI − psi_soft)`；**chi2 没有候选级惩罚，只走 post_merge 兜底**。实验模式；`psi_lambda=0` 等价于 none |
+| `'hard'` | **候选层约束只在 tree 内核生效**（且 search 期未启用 WOE 平滑、valid 只有单窗口时）：粗分箱搜索候选先要求 `PSI <= psi_hard`。**多窗口时不做候选级约束；chi2 也没有候选级约束**——两种情况都只走 post_merge 兜底 |
+| `'soft'` | **候选级软惩罚同样只在 tree 内核生效**（且 search 期未启用 WOE 平滑、单窗口时）：目标函数 `J = IV − λ·max(0, PSI − psi_soft)`；**多窗口时不做候选级约束；chi2 也没有候选级惩罚**——两种情况只走 post_merge 兜底。实验模式；`psi_lambda=0` 等价于 none |
 
 PSI 的数值一律走 `evaluate.psi`（与监控同一口径，不重写公式）；`psi_threshold='auto'`
 用训练分布 + 验证样本量的 bootstrap 零分布分位校准 `psi_soft`（不读验证标签）。
