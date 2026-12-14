@@ -24,7 +24,7 @@ REQUIRED_W3_PAGES = [
     '04-api-reference.md', '05-performance.md', '06-examples.md',
 ]
 
-# 文档签名核对：至少 6 个；这里列 18 个。
+# 文档签名核对：至少 6 个；这里列 20 个。
 API_OBJECTS = [
     ('syriskmodels.scorecard', 'woebin'),
     ('syriskmodels.scorecard', 'woebin_ply'),
@@ -32,6 +32,8 @@ API_OBJECTS = [
     ('syriskmodels.scorecard', 'make_scorecard'),
     ('syriskmodels.scorecard', 'WOESpec'),
     ('syriskmodels.scorecard', 'compute_woe_iv'),
+    ('syriskmodels.scorecard', 'ValidSpec'),
+    ('syriskmodels.scorecard', 'woebin_valid_report'),
     ('syriskmodels.models', 'stepwise_lr'),
     ('syriskmodels.stability', 'StabilityConfig'),
     ('syriskmodels.stability', 'compute_stability'),

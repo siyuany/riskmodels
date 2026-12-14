@@ -17,7 +17,9 @@ from syriskmodels import (
 )
 
 # 新能力的常用入口
-from syriskmodels.scorecard import WOESpec, compute_woe_iv, WOEResult
+from syriskmodels.scorecard import (WOESpec, ValidSpec, compute_woe_iv, WOEResult,
+                                  woebin_valid_report)
+from syriskmodels.scorecard.core import REPORT_COLUMNS, VALID_REPORT_STATUSES
 from syriskmodels.models import stepwise_lr
 from syriskmodels.stability import (
     Period, StabilityConfig, StabilityReport, compute_stability,
@@ -43,14 +45,14 @@ from syriskmodels.rule import prune_rules, rule_optimize
 ### `woebin`
 
 ```python
-(dt: pandas.DataFrame, y: Union[str, List[str]], x: Union[str, List[str], NoneType] = None, var_skip: Union[str, List[str], NoneType] = None, breaks_list: Optional[Dict[str, List]] = None, special_values: Union[List, Dict[str, List], NoneType] = None, positive: Union[int, float] = 1, no_cores: Optional[int] = 1, methods: Optional[List[Union[str, type]]] = None, max_cate_num: int = 50, replace_blank: Union[float, int] = nan, parallel_timeout: Optional[float] = None, woe_spec: Union[dict, syriskmodels.scorecard.core.valid.WOESpec, NoneType] = None, **kwargs) -> Dict[str, Union[pandas.DataFrame, str]]
+(dt: pandas.DataFrame, y: Union[str, List[str]], x: Union[str, List[str], NoneType] = None, var_skip: Union[str, List[str], NoneType] = None, breaks_list: Optional[Dict[str, List]] = None, special_values: Union[List, Dict[str, List], NoneType] = None, positive: Union[int, float] = 1, no_cores: Optional[int] = 1, methods: Optional[List[Union[str, type]]] = None, max_cate_num: int = 50, replace_blank: Union[float, int] = nan, parallel_timeout: Optional[float] = None, woe_spec: Union[dict, syriskmodels.scorecard.core.valid.WOESpec, NoneType] = None, valid: Optional[Any] = None, valid_spec: Union[dict, syriskmodels.scorecard.core.valid.ValidSpec, NoneType] = None, **kwargs) -> Dict[str, Union[pandas.DataFrame, str]]
 ```
 
 返回 `Dict[str, DataFrame | str]`：每个变量一张分箱表（13 列：
 `variable, bin, count, count_distr, good, bad, badprob, lift, woe, bin_iv,
 total_iv, breaks, is_special_values`）；常量变量是 `'CONST'`，类别过多是
 `'TOO_MANY_VALUES'`。W3 新增参数：`woe_spec`、`valid`、`valid_spec`（见
-[使用说明 §1](03-usage-guide.md#1-woe-平滑woe_spec)、[§2](03-usage-guide.md#2-验证集感知分箱与稳定性约束valid--valid_spec)）。
+[使用说明 §1](03-usage-guide.md#1-woe-平滑woe_spec)、[§2](03-usage-guide.md#2-验证集感知分箱与稳定性约束valid-valid_spec)）。
 
 `bins[var].attrs` 在 `woe_spec` 非 none 时含 `woe_spec`（生效的 dict）与
 `search_iv`（`'pseudo_count'` / `'legacy'`）。`valid` 相关诊断不写进 bins 的列
@@ -101,9 +103,29 @@ frozen dataclass；校验失败抛 `ValueError`（不是 `ScorecardConfigError`�
 返回 `WOEResult(good_dist, bad_dist, woe, bin_iv, total_iv)`（NamedTuple，可 5 元解包）。
 `method='none'` 与 0.3.1 逐位一致；`pseudo_count` 见 [使用说明 §1](03-usage-guide.md#1-woe-平滑woe_spec)。
 
-### `ValidSpec`（valid gate / 稳定性约束）
 
-<!-- VALID_SPEC_API_TODO -->
+### `ValidSpec`
+
+```python
+(enabled: 'bool' = True, gate_criterion: 'str' = 'joint_gate', psi_mode: 'str' = 'post_merge', psi_soft: 'float' = 0.1, psi_hard: 'float' = 0.25, psi_threshold: 'str' = 'fixed', psi_include_special: 'bool' = False, psi_lambda: 'float' = 1.0, iv_ratio_min: 'float' = 0.5, trend_min: 'float' = 0.8, min_bins: 'int' = 2, max_valid_checks: 'int' = 2, valid_min_rows: 'int' = 500, valid_role: 'str' = 'validation', unstable_policy: 'str' = 'flag', include_special: 'bool' = False, bootstrap: 'int' = 0, crossfit: 'int' = 0) -> None
+```
+
+frozen dataclass（18 个字段）。`ValidSpec.parse(value)`：`None`→默认值、`dict`→构造、
+已有实例原样返回；未知字段/非法值 → `ValueError`。`valid=None` 时只校验不生效；
+`psi_mode` 默认 `'post_merge'`（`'none'` 时只出报告、不做 gate / 不合并）。
+字段含义见 [使用说明 §2](03-usage-guide.md#2-验证集感知分箱与稳定性约束valid-valid_spec)。
+
+### `woebin_valid_report`
+
+```python
+(dt_train, dt_valid, bins, target=None, spec=None)
+```
+
+返回按 `variable, window` 排序的 DataFrame，列 = `REPORT_COLUMNS`（23 列，见
+[使用说明 §2](03-usage-guide.md#2-验证集感知分箱与稳定性约束valid-valid_spec)）。
+`report.attrs['spec']` 为规范化 `ValidSpec`；状态枚举 `VALID_REPORT_STATUSES =
+('OK','COARSENED','UNSTABLE','NO_VALID','SKIPPED')`（从 `syriskmodels.scorecard.core`
+导入；`woebin_valid_report` 由 `syriskmodels.scorecard` 导出）。
 
 ## 2. 建模 API
 
@@ -278,10 +300,7 @@ DataFrame（可能更少）；顺序：`min_hit_bad` → `max_rules` → MDL 代
 
 ## 6. 与 `inspect.signature` 的自动核对
 
-`test/test_docs_consistency.py::test_api_signatures_match_inspect` 对下列 16 个公开
-API 逐一把 `inspect.signature(obj)` 的字符串与本文档全文（空白归一后）比对：
-`woebin`、`woebin_ply`、`woebin_psi`、`make_scorecard`、`WOESpec`、`compute_woe_iv`、
-`stepwise_lr`、`StabilityConfig`、`compute_stability`、`slice_periods`、
-`write_monitor_report`、`ScorecardConfig`、`run_pipeline`、`build_scorecard`、
-`write_excel`、`write_woe_plots`（另含 `ValidSpec`、`prune_rules`、`rule_optimize`
-共 19 个）。
+`test/test_docs_consistency.py::test_api_signatures_match_inspect` 对本文档中的签名块
+逐项用 `inspect.signature(obj)` 做空白归一后的字符串包含检查（覆盖 `woebin` 等 20 个
+函数/类，含 `ValidSpec`、`woebin_valid_report`，远多于 ≥6 的抽查要求）。签名变更时
+文档与测试会一起失败，必须同步。

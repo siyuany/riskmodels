@@ -37,7 +37,7 @@ bash docs/w3/scripts/run_examples.sh
 - **01**：`pseudo_count` 对至少一个变量的 WOE 改动 >0.01；不传 `woe_spec` 时
   `attrs` 没有 `woe_spec` 项；开了 `pseudo_count` 时 `attrs['search_iv'] == 'pseudo_count'`。
 - **02**：带 `valid` 的 `woebin` 返回 bins 列集合/结构不变；`woebin_valid_report`
-  的列为 `REPORT_COLUMNS`（16 列）；报告里 `status` 与 `action` 可读。
+  的列为 `REPORT_COLUMNS`（23 列）；报告里 `status` 与 `action` 可读。
 - **03**：`trace` 16 列；`selected` 非空（本数据上为 `['duration.in.month_woe']`）；
   `beam_width=2` 也返回 16 列 trace。
 - **04**：`report.summary` 4 行、`level ⊆ {ok,warn,alert,insufficient_sample}`；
@@ -50,6 +50,10 @@ bash docs/w3/scripts/run_examples.sh
 ```text
 # 01 → 只看结尾
 OK: woe_spec=None 仍是 legacy；pseudo_count 的 search_iv = pseudo_count
+
+# 02
+status counts: {'OK': 9, 'UNSTABLE': 6, 'COARSENED': 5}
+OK: valid gate 报告 = {'OK': 9, 'UNSTABLE': 6, 'COARSENED': 5} ；valid=None 与默认逐变量 breaks 一致
 
 # 03
 auc_paired (greedy) best Vbar = 0.6309

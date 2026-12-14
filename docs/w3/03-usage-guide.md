@@ -96,7 +96,129 @@ bin_iv_b = (gd_b − bd_b) · woe_b
 
 ## 2. 验证集感知分箱与稳定性约束（valid / valid_spec）
 
-<!-- VALID_GATE_TODO -->
+### 什么时候用
+
+训练集拟合出的分箱，要在**独立验证集**上做一次性确认：验证集的区分度/趋势/PSI
+不够好时，按「训练 IV 损失最小」合并相邻箱（**合哪一对不看 valid**），最多
+`max_valid_checks` 次；再不行就标 `UNSTABLE`（不悄悄当 OK）。这避免「逐候选看
+valid 挑分箱」的选择偏差。
+
+### 怎么开
+
+```python
+from syriskmodels.scorecard import ValidSpec, woebin, woebin_valid_report
+
+bins = woebin(
+    train_df, y='creditability', x=features, no_cores=1,
+    valid=valid_df,                              # DataFrame 或 {window: DataFrame}
+    valid_spec=ValidSpec(valid_min_rows=200),    # 或 dict，例如 {'valid_min_rows': 200}
+)
+report = woebin_valid_report(train_df, valid_df, bins, target='creditability')
+print(report[['variable', 'window', 'status', 'iv_ratio', 'psi',
+              'n_bins_before', 'n_bins_after', 'valid_checks']])
+```
+
+示例脚本：[examples/02_valid_gate.py](examples/02_valid_gate.py)。
+
+- **`valid=None`（默认）** → 整段不启用、与 0.3.1 逐位一致（旧 golden 14 条、
+  equivalence 446 条保持）。此时 `valid_spec` 仍做字段校验（`ValidSpec.parse`），
+  但不生效。
+- **`valid`**：同 schema 的 DataFrame，**必须含与 `y` 同名的目标列**（缺 → `ValueError`）；
+  也可以是 `{window: DataFrame}` 的多窗口 dict。
+- **`valid_spec`**：`ValidSpec` 或 dict（未知键 → `ValueError`，消息列允许字段）；
+  `None` → 默认值。可 `ValidSpec.parse(value)` 规范化。
+
+> ⚠️ 默认 `valid_min_rows=500`：germancredit 的 70/30 切分只有约 300 行 valid，会被
+> `SKIPPED`。示例和数据量小的场景必须显式把 `valid_min_rows` 调小（如 200）。
+
+### `ValidSpec` 字段（默认值）
+
+| 字段 | 默认 | 含义 |
+| --- | --- | --- |
+| `enabled` | `True` | 总开关；`valid=None` 时强制不生效 |
+| `gate_criterion` | `'joint_gate'` | `joint_gate`=IV 比+趋势+PSI 联合判据；`min_iv`=试验性只看 IV（会 `UserWarning`，有选择偏差） |
+| `psi_mode` | `'post_merge'` | `none` / `post_merge` / `hard` / `soft`（见下） |
+| `psi_soft` | `0.10` | 关注阈值（确认阈值） |
+| `psi_hard` | `0.25` | 硬上限：超过就 `UNSTABLE` |
+| `psi_threshold` | `'fixed'` | `auto`=固定种子 bootstrap 校准 `psi_soft`（只用训练分布+N_valid） |
+| `psi_include_special` | `False` | PSI 是否计入特殊值箱 |
+| `psi_lambda` | `1.0` | 仅 `psi_mode='soft'` 的惩罚强度 |
+| `iv_ratio_min` | `0.5` | `IV_valid / IV_train` 下限 |
+| `trend_min` | `0.8` | 训练/验证坏率 Spearman 下限（<3 箱时自动跳过趋势检查） |
+| `min_bins` | `2` | 合并地板（不允许降到 1 箱） |
+| `max_valid_checks` | `2` | 每变量最多 gate 次数（>2 告警；硬上限 5） |
+| `valid_min_rows` | `500` | valid 行数 < 它 → 该窗口 `SKIPPED`（不判） |
+| `valid_role` | `'validation'` | 传 `'oot'` → `UserWarning`（与 B-10 同级泄漏） |
+| `unstable_policy` | `'flag'` | `flag`=保留降级后的 DataFrame+报告标 `UNSTABLE`；`status`=该变量返回 `'UNSTABLE'`（`str` 子类，带报告） |
+| `include_special` | `False` | IV 是否计特殊值箱（特殊值不参与合并） |
+| `bootstrap` | `0` | >0：给 IV/PSI 加 bootstrap 置信区间（更慢） |
+| `crossfit` | `0` | >0：另算训练内 K 折 `IV_cf`（不读 valid） |
+
+### 判据与流程（`joint_gate`）
+
+`gate_ok` 要求**同时**满足：
+
+```
+PSI_decision <= psi_soft_eff
+IV_valid / max(IV_train, 1e-6) >= iv_ratio_min
+trend >= trend_min    （或 箱数<3 / trend 不可评估时跳过）
+```
+
+- 多窗口 `valid` 时：`PSI_decision = max_w PSI_w`（最差窗口），`iv_ratio` 取最小；
+  每个窗口一行报告；`window='overall'` 只用于全窗 skipped 的场景。
+- 不通过且 `valid_checks < max_valid_checks` 且 `n_bins > min_bins`：选
+  **训练 IV 损失最小**的相邻对合并（tie-break：badprob gap 小 → 更左），**选对过程
+  不看 valid**；然后重新 gate 一次；`valid_checks` 最多 `max_valid_checks`。
+- 状态：`OK`（通过且没改切分）/ `COARSENED`（降级合并后通过）/ `UNSTABLE`
+  （预算/地板用尽仍不通过）/ `SKIPPED`（valid 太小、列缺失、常量等，不改切分）/
+  `NO_VALID`（无可用 valid 窗口）。
+- `bins` 的列集合/返回类型不变；诊断不写进列（不改普通 DataFrame），放在
+  `bins[var].attrs['valid_report']` / `['valid_spec']`，或者用 `woebin_valid_report`。
+
+### `psi_mode` 四种模式
+
+| 模式 | 行为 |
+| --- | --- |
+| `'none'` | 不做 gate、不合并；只出报告（`status` 只可能是 OK/SKIPPED）。要真正确认就**不能**用 none |
+| `'post_merge'`（默认） | 初始 gate 不通过/PSI 高时，先按「最小 max_w PSI → min Σ PSI → tie-break」逐对合并到 ≤psi_soft（或到 `min_bins`）；仍 >psi_hard 强制合并到地板上限；用尽仍不过 → `UNSTABLE` |
+| `'hard'` | 在粗分箱搜索的候选上先要求 `PSI <= psi_hard`（候选被约束），之后仍走 post_merge 兜底 |
+| `'soft'` | 目标函数 `J = IV − λ·max(0, PSI − psi_soft)`（实验；`psi_lambda=0` 等价于 none） |
+
+PSI 的数值一律走 `evaluate.psi`（与监控同一口径，不重写公式）；`psi_threshold='auto'`
+用训练分布 + 验证样本量的 bootstrap 零分布分位校准 `psi_soft`（不读验证标签）。
+它与监控的 `psi_warn/psi_alert` 是**不同参数**（拟合期约束 vs 观测期告警），不要混用。
+
+### 报告 `woebin_valid_report(dt_train, dt_valid, bins, target=None, spec=None)`
+
+返回按 `variable, window` 排序的 DataFrame，列 = `REPORT_COLUMNS`（23 列）：
+
+```
+variable, window, status, n_train, n_valid, n_bins_before, n_bins_after, iv_train,
+iv_valid, iv_ratio, psi, trend, trend_status, valid_checks, action,
+unstable_reason, psi_mode, psi_soft, psi_hard, psi_window, merges, psi_before, psi_after
+```
+
+`report.attrs['spec']` 是规范化的 `ValidSpec`；`status ∈ {OK, COARSENED, UNSTABLE,
+NO_VALID, SKIPPED}`（`syriskmodels.scorecard.core.VALID_REPORT_STATUSES`）。
+bins 带 `attrs['valid_report']` 时直接用它（与内部判定逐行一致）；否则用 `target`
+（宽表）按最终 bins 重算单次诊断。宽表 valid 必须给 `target`（缺 → `ValueError`）。
+
+### 失败路径
+
+| 情况 | 结果 |
+| --- | --- |
+| `valid` 缺目标列 | `ValueError` |
+| `valid` 行数 < `valid_min_rows` | 该窗口 `SKIPPED` + `UserWarning`（不改切分） |
+| valid 中某变量缺失 | 该窗口 `SKIPPED`，`unstable_reason='missing_in_valid'` |
+| valid 中某变量常量/全 NaN | `SKIPPED` (`constant_in_valid`) |
+| `valid_role='oot'` | `UserWarning`（不阻止，但报告偏乐观） |
+| `max_valid_checks>2` | `UserWarning`（复用变多）；>5 → `ValueError` |
+| `gate_criterion='min_iv'` | `UserWarning`（实验模式） |
+| `unstable_policy='status'` + 最终 UNSTABLE | 该变量 bins 值变为 `'UNSTABLE'`（`str` 子类；下游 `isinstance(v,str)` 会跳过） |
+| `valid_spec` 未知字段 / 非法枚举 | `ValueError`（消息列出字段/允许值） |
+| `woebin_valid_report` 宽表 valid 没给 `target` | `ValueError` |
+
+
 
 ---
 
