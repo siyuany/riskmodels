@@ -394,12 +394,40 @@ def run_swap(df_scored: pd.DataFrame, cfg: ScorecardConfig) -> dict[str, pd.Data
     return out
 
 
-def evaluate_stability(df_scored: pd.DataFrame, bins, cfg: ScorecardConfig):
-    """S15：稳定性钩子（Phase 6 / #26 才接线；默认 None 不做）。"""
+def evaluate_stability(df_scored: pd.DataFrame, bins, cfg: ScorecardConfig,
+                       *, base_df=None):
+    """S15：稳定性监控（Phase 6）。
+
+    ``cfg.stability is None`` 时直接返回 None（默认路径不产生任何文件）。
+    否则调用 ``stability.compute_stability``，并把 ``monitor.json`` 写到
+    ``cfg.monitor_output_dir/stability/<run_id>/``（§3.5.4）。
+    ``base_df`` 必须是已打分数据（含 score_col / target_col / time_col）；
+    ``base='train'`` 时 run_pipeline 传已打分的训练子集。
+    """
     if cfg.stability is None:
         return None
-    raise NotImplementedError(
-        'Phase 6 (#26): pipeline stability integration is not implemented yet')
+
+    from syriskmodels.stability import (
+        StabilityConfig,
+        compute_stability,
+        write_monitor_report,
+    )
+
+    stab_cfg = cfg.stability
+    if not isinstance(stab_cfg, StabilityConfig):
+        raise ScorecardConfigError('stability 必须是 StabilityConfig 或 None')
+
+    # §3.5.2：StabilityConfig.target_col 默认来自 ScorecardConfig.target。
+    # 默认值 'target' 视为未显式指定；替换为 scorecard 的 target。
+    if stab_cfg.target_col == 'target' and cfg.target != 'target':
+        stab_cfg = replace(stab_cfg, target_col=cfg.target)
+
+    report = compute_stability(df_scored, bins, stab_cfg, base_df=base_df)
+
+    # §3.5.4 产物落盘：<monitor_output_dir>/stability/<run_id>/monitor.json
+    if cfg.monitor_output_dir:
+        write_monitor_report(report, out_dir=cfg.monitor_output_dir)
+    return report
 
 
 # ---------------------------------------------------------------------------
@@ -472,8 +500,13 @@ def run_pipeline(df: pd.DataFrame, cfg: ScorecardConfig, *,
                           gains, cfg)
     # S14
     swap = run_swap(scored, cfg)
-    # S15 (default None = skip)
-    stability = evaluate_stability(scored, bins, cfg)
+    # S15 (default None = skip; base='train' 时用已打分的训练子集作基准期：
+    # split.train 还没有 score/prob，不能直接给 compute_stability)
+    train_scored_base = scored[
+        (scored['_train_test_flag_'] == '01_train')
+        & scored[cfg.target].isin([0, 1])
+    ]
+    stability = evaluate_stability(scored, bins, cfg, base_df=train_scored_base)
 
     artifacts = ScorecardArtifacts(
         config=cfg,
