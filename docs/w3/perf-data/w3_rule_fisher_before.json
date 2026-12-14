@@ -1,0 +1,125 @@
+{
+  "suite": "w3_rule_fisher",
+  "generated_at": "2026-12-14T11:08:59+00:00",
+  "command": "bench_rule_fisher.py --backend scipy --output bench/results/w3_rule_fisher_before.json",
+  "environment": {
+    "python": "3.12.13",
+    "python_implementation": "CPython",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "mp_start_method": "spawn",
+    "pandas": "3.0.6",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "statsmodels": "0.15.0",
+    "pyarrow": "25.0.1",
+    "pythonhashseed": "0"
+  },
+  "no_cores": 1,
+  "cases": [
+    {
+      "case_id": "fisher_segment_133tables_scipy",
+      "kind": "fisher_segment",
+      "backend": "scipy",
+      "n_tables": 133,
+      "timing": {
+        "seconds": [
+          0.09957,
+          0.099126,
+          0.099193
+        ],
+        "min_seconds": 0.099126,
+        "median_seconds": 0.099193,
+        "repeats": 3
+      }
+    },
+    {
+      "case_id": "fisher_segment_133tables_vec",
+      "kind": "fisher_segment",
+      "backend": "vec",
+      "n_tables": 133,
+      "timing": {
+        "seconds": [
+          0.008688,
+          0.008775,
+          0.008791
+        ],
+        "min_seconds": 0.008688,
+        "median_seconds": 0.008775,
+        "repeats": 3
+      }
+    },
+    {
+      "case_id": "worst_lift0_e2e",
+      "kind": "e2e",
+      "backend": "scipy",
+      "dataset": "creditcard",
+      "n_rows": 50000,
+      "n_variables": 7,
+      "lift": 0.0,
+      "timing": {
+        "seconds": [
+          0.194226,
+          0.193924,
+          0.194126
+        ],
+        "min_seconds": 0.193924,
+        "median_seconds": 0.194126,
+        "repeats": 3
+      }
+    },
+    {
+      "case_id": "default_quantile_rule_e2e",
+      "kind": "e2e",
+      "backend": "scipy",
+      "dataset": "creditcard",
+      "n_rows": 50000,
+      "n_variables": 7,
+      "timing": {
+        "seconds": [
+          0.117893,
+          0.117312,
+          0.117732
+        ],
+        "min_seconds": 0.117312,
+        "median_seconds": 0.117732,
+        "repeats": 3
+      }
+    },
+    {
+      "case_id": "prune_rules_100",
+      "kind": "prune_rules",
+      "n_rules": 100,
+      "timing": {
+        "seconds": [
+          0.00012,
+          0.000116,
+          0.000105
+        ],
+        "min_seconds": 0.000105,
+        "median_seconds": 0.000116,
+        "repeats": 3
+      }
+    }
+  ],
+  "backend": "scipy",
+  "thresholds": {
+    "fisher_segment_114_ms": 25.6,
+    "worst_lift0_e2e_s": 0.15,
+    "default_quantile_rule_e2e_s": 0.1,
+    "prune_rules_100_ms": 1.0
+  },
+  "args": {
+    "backend": "scipy",
+    "dataset": "creditcard",
+    "nrows": 50000,
+    "n_variables": 7,
+    "initial_bins": 20,
+    "repeats": 3,
+    "warmup": 1,
+    "output": "bench/results/w3_rule_fisher_before.json"
+  }
+}

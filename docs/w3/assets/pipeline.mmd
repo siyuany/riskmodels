@@ -1,0 +1,24 @@
+flowchart LR
+    IN["sample_df + ScorecardConfig"] --> S1["S1 check_data_contract"]
+    S1 --> S2["S2 compute_sample_stats"]
+    S2 --> S3["S3 split_samples"]
+    S3 --> S4["S4 fit_binning"]
+    S4 --> S5["S5 filter_by_iv"]
+    S5 --> S6["S6 select_by_trend_consistency"]
+    S6 --> S7["S7 run_stepwise"]
+    S7 --> S8["S8 fine_tune_glm"]
+    S8 --> S9["S9 compute_vif"]
+    S9 --> S10["S10 build_scorecard_table"]
+    S10 --> S11["S11 score_samples"]
+    S11 --> S12["S12 evaluate_performance"]
+    S11 --> S13["S13 evaluate_psi"]
+    S11 --> S15["S15 evaluate_stability (opt-in, stability != None)"]
+    S12 --> S16["S16 write_excel / write_woe_plots"]
+    S13 --> S16
+    S15 --> S16
+    S16 --> OUT["ScorecardArtifacts"]
+    S1 -. "config error" .-> ERR["ScorecardConfigError"]
+    S5 -. "empty" .-> NV["NoVariableSelectedError"]
+    S6 -. "empty" .-> NV
+    S7 -. "empty" .-> NV
+    S8 -. "empty" .-> NV

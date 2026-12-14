@@ -4,6 +4,7 @@
 
 提供数据检查和验证函数
 """
+import ast
 from typing import List, Union, Dict, Optional
 import numpy as np
 import pandas as pd
@@ -49,7 +50,9 @@ def check_uniques(
         >>> check_uniques(s, max_cate_num=50)
         <VariableStatus.TOO_MANY_CATEGORIES: 20>
     """
-    n_uniques = len(np.unique(s[~s.isna()]))
+    # B-16：只需要计数，不需要排序。用 pd.unique 的哈希去重（O(n)），
+    # 不会像 np.unique 那样对混合类型 object 列抛 TypeError。
+    n_uniques = len(pd.unique(s[~s.isna()]))
     
     if n_uniques <= 1:
         return VariableStatus.CONSTANT
@@ -57,6 +60,21 @@ def check_uniques(
         return VariableStatus.TOO_MANY_CATEGORIES
     else:
         return VariableStatus.OK
+
+
+def _values_are_sortable(s: pd.Series) -> bool:
+    """唯一值能否安全排序（与下游 ``np.unique`` 的排序路径同构）。
+
+    B-16 的归一判据：对唯一值试排，而不是看 ``infer_dtype`` 标签 ——
+    标签与可排序性并不对应（``int+bool`` 也是 ``mixed-integer`` 却能排序）。
+    实测 6 种混合形态，只有这个探测与 ``np.unique`` 是否抛 TypeError 6/6 对应。
+    """
+    uniq = pd.unique(s[~s.isna()])
+    try:
+        sorted(uniq)
+        return True
+    except TypeError:
+        return False
 
 
 def replace_blank_string(s: pd.Series) -> pd.Series:
@@ -183,46 +201,64 @@ def x_variable(
     if var_skip is not None:
         y = y + str_to_list(var_skip)
     
-    x_all = list(set(dat.columns) - set(y))
+    # B-15：顺序跟随输入（dat.columns / 用户传入 x 的顺序），不再用 set（哈希序）。
+    # 去重用 dict.fromkeys：既保序，又维持原来 set 的「元素唯一」语义。
+    _y_set = set(y)
+    x_all = list(dict.fromkeys(c for c in dat.columns if c not in _y_set))
+    x_all_set = set(x_all)
     
     if x is None:
         x = x_all
     else:
-        x = str_to_list(x)
+        x = list(dict.fromkeys(str_to_list(x)))
         
-        if any([i in list(x_all) for i in x]) is False:
-            x = x_all
+        if not any(v in x_all_set for v in x):
+            x = x_all                       # 全无效 → 回退到全部解释变量（现有语义）
         else:
-            x_not_in_x_all = set(x).difference(x_all)
+            x_not_in_x_all = [v for v in x if v not in x_all_set]
             if len(x_not_in_x_all) > 0:
                 logging.warn(f"解释变量 {len(x_not_in_x_all)} 不存在，已移除：{', '.join(x_not_in_x_all)}")
-                x = set(x).intersection(x_all)
+                x = [v for v in x if v in x_all_set]
     
     return list(x)
 
 
 def check_breaks_list(breaks_list) -> Dict:
     """检查并转换 breaks_list 参数
-    
+
+    W2 修复（B-8）：字符串入参不再用 ``eval``（``breaks_list`` 常来自外部
+    配置，``eval`` 使配置具备任意代码执行能力），改为 ``ast.literal_eval``
+    只接受字面量；非字面量表达式抛 ``ValueError``。"必须是字典"的校验保留。
+
     参数:
-        breaks_list: 用户提供的切分点字典或字符串
-    
+        breaks_list: 用户提供的切分点字典或其字面量字符串
+
     返回:
         切分点字典
-    
+
     异常:
+        ValueError: 字符串不是合法的 Python 字面量
         Exception: breaks_list 不是字典
-    
+
     示例:
         >>> check_breaks_list(None)
         {}
         >>> check_breaks_list({'age': [20, 30, 40]})
         {'age': [20, 30, 40]}
+        >>> check_breaks_list("{'age': [20, 30]}")
+        {'age': [20, 30]}
     """
     if breaks_list is not None:
-        # 是字符串则 eval 转换
+        # 是字符串则用 ast.literal_eval 安全解析（不执行任意表达式）
         if isinstance(breaks_list, str):
-            breaks_list = eval(breaks_list)
+            try:
+                breaks_list = ast.literal_eval(breaks_list)
+            except (ValueError, SyntaxError, TypeError, MemoryError,
+                    RecursionError) as err:
+                raise ValueError(
+                    'breaks_list 字符串必须是合法的 Python 字面量'
+                    f'（ast.literal_eval 可解析的字典）：{err}'
+                ) from err
         # 不是字典则抛出异常
         if not isinstance(breaks_list, dict):
             raise Exception("breaks_list 必须是字典类型")

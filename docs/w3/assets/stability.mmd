@@ -1,0 +1,11 @@
+flowchart LR
+    D["df_scored (time_col, score_col, target_col)"] --> SP["slice_periods<br/>periods | freq | n_periods"]
+    SP --> BASE["base period<br/>first | label | train (base_df)"]
+    SP --> PER["per-period: bad_rate, auc, ks, n<br/>evaluate.model_perf"]
+    BASE --> PSI["evaluate.psi (score PSI)<br/>gains_table breaks"]
+    BASE --> VPSI["woebin_psi (variable PSI)"]
+    PER --> LV{"level"}
+    PSI --> LV
+    VPSI --> LV
+    LV --> REPORT["StabilityReport<br/>summary / psi_detail / alerts / periods"]
+    REPORT --> JSON["write_monitor_report<br/>out_dir/stability/run_id/monitor.json"]

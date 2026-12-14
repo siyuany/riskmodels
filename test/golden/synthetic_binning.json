@@ -1,0 +1,3637 @@
+{
+  "cases": {
+    "synthetic_categorical_special_values": {
+      "dataset": "synthetic",
+      "kwargs": {
+        "bin_num_limit": 5,
+        "initial_bins": 20
+      },
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "n_rows": 1000,
+      "special_values": "{'cat_ok': ['unknown', 'missing'], 'num_normal': ['missing']}",
+      "status": "ok",
+      "target": "target",
+      "variables": {
+        "cat_ok": [
+          {
+            "bad": 21,
+            "badprob": 0.525,
+            "bin": "missing",
+            "bin_iv": 0.00012674,
+            "breaks": [
+              "m",
+              "i",
+              "s",
+              "s",
+              "i",
+              "n",
+              "g"
+            ],
+            "count": 40,
+            "good": 19,
+            "is_special_values": true,
+            "total_iv": 0.0071515,
+            "variable": "cat_ok",
+            "woe": 0.05623407
+          },
+          {
+            "bad": 22,
+            "badprob": 0.55,
+            "bin": "unknown",
+            "bin_iv": 7.854e-05,
+            "breaks": [
+              "u",
+              "n",
+              "k",
+              "n",
+              "o",
+              "w",
+              "n"
+            ],
+            "count": 40,
+            "good": 18,
+            "is_special_values": true,
+            "total_iv": 0.0071515,
+            "variable": "cat_ok",
+            "woe": -0.04435317
+          },
+          {
+            "bad": 195,
+            "badprob": 0.56521739,
+            "bin": "cat0%,%cat5%,%cat3",
+            "bin_iv": 0.00386026,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "0",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "5",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "3"
+            ],
+            "count": 345,
+            "good": 150,
+            "is_special_values": false,
+            "total_iv": 0.0071515,
+            "variable": "cat_ok",
+            "woe": -0.10604674
+          },
+          {
+            "bad": 243,
+            "badprob": 0.52826087,
+            "bin": "cat2%,%cat6%,%cat1%,%cat7",
+            "bin_iv": 0.00085793,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "2",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "6",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "1",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "7"
+            ],
+            "count": 460,
+            "good": 217,
+            "is_special_values": false,
+            "total_iv": 0.0071515,
+            "variable": "cat_ok",
+            "woe": 0.04315344
+          },
+          {
+            "bad": 58,
+            "badprob": 0.50434783,
+            "bin": "cat4",
+            "bin_iv": 0.00222803,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "4"
+            ],
+            "count": 115,
+            "good": 57,
+            "is_special_values": false,
+            "total_iv": 0.0071515,
+            "variable": "cat_ok",
+            "woe": 0.13892579
+          }
+        ],
+        "num_normal": [
+          {
+            "bad": 32,
+            "badprob": 0.53333333,
+            "bin": "missing",
+            "bin_iv": 3.118e-05,
+            "breaks": [
+              "m",
+              "i",
+              "s",
+              "s",
+              "i",
+              "n",
+              "g"
+            ],
+            "count": 60,
+            "good": 28,
+            "is_special_values": true,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.02278614
+          },
+          {
+            "bad": 26,
+            "badprob": 0.56521739,
+            "bin": "[-inf,-4.219)",
+            "bin_iv": 0.0005147,
+            "breaks": [
+              "-",
+              "4",
+              ".",
+              "2",
+              "1",
+              "9"
+            ],
+            "count": 46,
+            "good": 20,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": -0.10604674
+          },
+          {
+            "bad": 23,
+            "badprob": 0.5,
+            "bin": "[-4.219,-3.75)",
+            "bin_iv": 0.0011286,
+            "breaks": [
+              "-",
+              "3",
+              ".",
+              "7",
+              "5"
+            ],
+            "count": 46,
+            "good": 23,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.15631753
+          },
+          {
+            "bad": 56,
+            "badprob": 0.53846154,
+            "bin": "[-3.75,-2.8120000000000003)",
+            "bin_iv": 4.9e-07,
+            "breaks": [
+              "-",
+              "2",
+              ".",
+              "8",
+              "1",
+              "2",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 104,
+            "good": 48,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.00216685
+          },
+          {
+            "bad": 47,
+            "badprob": 0.55952381,
+            "bin": "[-2.8120000000000003,-1.875)",
+            "bin_iv": 0.00057526,
+            "breaks": [
+              "-",
+              "1",
+              ".",
+              "8",
+              "7",
+              "5"
+            ],
+            "count": 84,
+            "good": 37,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": -0.08291216
+          },
+          {
+            "bad": 173,
+            "badprob": 0.53230769,
+            "bin": "[-1.875,1.406)",
+            "bin_iv": 0.00023552,
+            "breaks": [
+              "1",
+              ".",
+              "4",
+              "0",
+              "6"
+            ],
+            "count": 325,
+            "good": 152,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.02690645
+          },
+          {
+            "bad": 182,
+            "badprob": 0.54328358,
+            "bin": "[1.406,inf)",
+            "bin_iv": 9.963e-05,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 335,
+            "good": 153,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": -0.01725124
+          }
+        ],
+        "num_signal": [
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[-inf,2.4690000000000003)",
+            "bin_iv": 5.9738103,
+            "breaks": [
+              "2",
+              ".",
+              "4",
+              "6",
+              "9",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 403,
+            "good": 403,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": 6.84824447
+          },
+          {
+            "bad": 84,
+            "badprob": 0.5915493,
+            "bin": "[2.4690000000000003,3.375)",
+            "bin_iv": 0.00643123,
+            "breaks": [
+              "3",
+              ".",
+              "3",
+              "7",
+              "5"
+            ],
+            "count": 142,
+            "good": 58,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": -0.21421306
+          },
+          {
+            "bad": 455,
+            "badprob": 1.0,
+            "bin": "[3.375,inf)",
+            "bin_iv": 5.6073641,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 455,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": -6.65728387
+          }
+        ]
+      }
+    },
+    "synthetic_constant_and_many_cats": {
+      "dataset": "synthetic",
+      "kwargs": {
+        "bin_num_limit": 5,
+        "initial_bins": 20
+      },
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "n_rows": 1000,
+      "special_values": null,
+      "status": "ok",
+      "target": "target",
+      "variables": {
+        "const_int": "CONST",
+        "many_cats": "TOO_MANY_VALUES",
+        "num_signal": [
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[-inf,2.4690000000000003)",
+            "bin_iv": 5.9738103,
+            "breaks": [
+              "2",
+              ".",
+              "4",
+              "6",
+              "9",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 403,
+            "good": 403,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": 6.84824447
+          },
+          {
+            "bad": 84,
+            "badprob": 0.5915493,
+            "bin": "[2.4690000000000003,3.375)",
+            "bin_iv": 0.00643123,
+            "breaks": [
+              "3",
+              ".",
+              "3",
+              "7",
+              "5"
+            ],
+            "count": 142,
+            "good": 58,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": -0.21421306
+          },
+          {
+            "bad": 455,
+            "badprob": 1.0,
+            "bin": "[3.375,inf)",
+            "bin_iv": 5.6073641,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 455,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": -6.65728387
+          }
+        ]
+      }
+    },
+    "synthetic_implicit_missing": {
+      "dataset": "synthetic",
+      "kwargs": {
+        "bin_num_limit": 5,
+        "initial_bins": 20
+      },
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "n_rows": 1000,
+      "special_values": null,
+      "status": "ok",
+      "target": "target",
+      "variables": {
+        "cat_ok": [
+          {
+            "bad": 21,
+            "badprob": 0.525,
+            "bin": "missing",
+            "bin_iv": 0.00012674,
+            "breaks": [
+              "m",
+              "i",
+              "s",
+              "s",
+              "i",
+              "n",
+              "g"
+            ],
+            "count": 40,
+            "good": 19,
+            "is_special_values": true,
+            "total_iv": 0.00701526,
+            "variable": "cat_ok",
+            "woe": 0.05623407
+          },
+          {
+            "bad": 217,
+            "badprob": 0.56363636,
+            "bin": "cat0%,%cat5%,%cat3%,%unknown",
+            "bin_iv": 0.00380256,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "0",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "5",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "3",
+              "%",
+              ",",
+              "%",
+              "u",
+              "n",
+              "k",
+              "n",
+              "o",
+              "w",
+              "n"
+            ],
+            "count": 385,
+            "good": 168,
+            "is_special_values": false,
+            "total_iv": 0.00701526,
+            "variable": "cat_ok",
+            "woe": -0.09961585
+          },
+          {
+            "bad": 243,
+            "badprob": 0.52826087,
+            "bin": "cat2%,%cat6%,%cat1%,%cat7",
+            "bin_iv": 0.00085793,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "2",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "6",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "1",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "7"
+            ],
+            "count": 460,
+            "good": 217,
+            "is_special_values": false,
+            "total_iv": 0.00701526,
+            "variable": "cat_ok",
+            "woe": 0.04315344
+          },
+          {
+            "bad": 58,
+            "badprob": 0.50434783,
+            "bin": "cat4",
+            "bin_iv": 0.00222803,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "4"
+            ],
+            "count": 115,
+            "good": 57,
+            "is_special_values": false,
+            "total_iv": 0.00701526,
+            "variable": "cat_ok",
+            "woe": 0.13892579
+          }
+        ],
+        "num_normal": [
+          {
+            "bad": 32,
+            "badprob": 0.53333333,
+            "bin": "missing",
+            "bin_iv": 3.118e-05,
+            "breaks": [
+              "m",
+              "i",
+              "s",
+              "s",
+              "i",
+              "n",
+              "g"
+            ],
+            "count": 60,
+            "good": 28,
+            "is_special_values": true,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.02278614
+          },
+          {
+            "bad": 26,
+            "badprob": 0.56521739,
+            "bin": "[-inf,-4.219)",
+            "bin_iv": 0.0005147,
+            "breaks": [
+              "-",
+              "4",
+              ".",
+              "2",
+              "1",
+              "9"
+            ],
+            "count": 46,
+            "good": 20,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": -0.10604674
+          },
+          {
+            "bad": 23,
+            "badprob": 0.5,
+            "bin": "[-4.219,-3.75)",
+            "bin_iv": 0.0011286,
+            "breaks": [
+              "-",
+              "3",
+              ".",
+              "7",
+              "5"
+            ],
+            "count": 46,
+            "good": 23,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.15631753
+          },
+          {
+            "bad": 56,
+            "badprob": 0.53846154,
+            "bin": "[-3.75,-2.8120000000000003)",
+            "bin_iv": 4.9e-07,
+            "breaks": [
+              "-",
+              "2",
+              ".",
+              "8",
+              "1",
+              "2",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 104,
+            "good": 48,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.00216685
+          },
+          {
+            "bad": 47,
+            "badprob": 0.55952381,
+            "bin": "[-2.8120000000000003,-1.875)",
+            "bin_iv": 0.00057526,
+            "breaks": [
+              "-",
+              "1",
+              ".",
+              "8",
+              "7",
+              "5"
+            ],
+            "count": 84,
+            "good": 37,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": -0.08291216
+          },
+          {
+            "bad": 173,
+            "badprob": 0.53230769,
+            "bin": "[-1.875,1.406)",
+            "bin_iv": 0.00023552,
+            "breaks": [
+              "1",
+              ".",
+              "4",
+              "0",
+              "6"
+            ],
+            "count": 325,
+            "good": 152,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.02690645
+          },
+          {
+            "bad": 182,
+            "badprob": 0.54328358,
+            "bin": "[1.406,inf)",
+            "bin_iv": 9.963e-05,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 335,
+            "good": 153,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": -0.01725124
+          }
+        ]
+      }
+    },
+    "synthetic_integer_missing_special_value": {
+      "dataset": "synthetic",
+      "kwargs": {
+        "bin_num_limit": 5,
+        "initial_bins": 20
+      },
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "n_rows": 1000,
+      "special_values": "{'num_discrete': ['-1', 'missing']}",
+      "status": "ok",
+      "target": "target",
+      "variables": {
+        "num_discrete": [
+          {
+            "bad": 21,
+            "badprob": 0.525,
+            "bin": "-1.0",
+            "bin_iv": 0.00012674,
+            "breaks": [
+              "-",
+              "1",
+              ".",
+              "0"
+            ],
+            "count": 40,
+            "good": 19,
+            "is_special_values": true,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": 0.05623407
+          },
+          {
+            "bad": 89,
+            "badprob": 0.55625,
+            "bin": "[-inf,1.0)",
+            "bin_iv": 0.00077352,
+            "breaks": [
+              "1",
+              ".",
+              "0"
+            ],
+            "count": 160,
+            "good": 71,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": -0.06963896
+          },
+          {
+            "bad": 170,
+            "badprob": 0.53459119,
+            "bin": "[1.0,3.0)",
+            "bin_iv": 0.00010005,
+            "breaks": [
+              "3",
+              ".",
+              "0"
+            ],
+            "count": 318,
+            "good": 148,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": 0.01773136
+          },
+          {
+            "bad": 88,
+            "badprob": 0.54658385,
+            "bin": "[3.0,4.0)",
+            "bin_iv": 0.00015017,
+            "breaks": [
+              "4",
+              ".",
+              "0"
+            ],
+            "count": 161,
+            "good": 73,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": -0.03055985
+          },
+          {
+            "bad": 171,
+            "badprob": 0.53271028,
+            "bin": "[4.0,inf)",
+            "bin_iv": 0.00020549,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 321,
+            "good": 150,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": 0.02528927
+          }
+        ]
+      }
+    },
+    "synthetic_numeric_special_values": {
+      "dataset": "synthetic",
+      "kwargs": {
+        "bin_num_limit": 5,
+        "initial_bins": 20
+      },
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "n_rows": 1000,
+      "special_values": "{'num_skewed': ['-999', 'missing']}",
+      "status": "ok",
+      "target": "target",
+      "variables": {
+        "num_signal": [
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[-inf,2.4690000000000003)",
+            "bin_iv": 5.9738103,
+            "breaks": [
+              "2",
+              ".",
+              "4",
+              "6",
+              "9",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 403,
+            "good": 403,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": 6.84824447
+          },
+          {
+            "bad": 84,
+            "badprob": 0.5915493,
+            "bin": "[2.4690000000000003,3.375)",
+            "bin_iv": 0.00643123,
+            "breaks": [
+              "3",
+              ".",
+              "3",
+              "7",
+              "5"
+            ],
+            "count": 142,
+            "good": 58,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": -0.21421306
+          },
+          {
+            "bad": 455,
+            "badprob": 1.0,
+            "bin": "[3.375,inf)",
+            "bin_iv": 5.6073641,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 455,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": -6.65728387
+          }
+        ],
+        "num_skewed": [
+          {
+            "bad": 33,
+            "badprob": 0.55,
+            "bin": "-999.0",
+            "bin_iv": 0.00011781,
+            "breaks": [
+              "-",
+              "9",
+              "9",
+              "9",
+              ".",
+              "0"
+            ],
+            "count": 60,
+            "good": 27,
+            "is_special_values": true,
+            "total_iv": 0.02551455,
+            "variable": "num_skewed",
+            "woe": -0.04435317
+          },
+          {
+            "bad": 104,
+            "badprob": 0.55319149,
+            "bin": "[-inf,750.8000000000001)",
+            "bin_iv": 0.00061478,
+            "breaks": [
+              "7",
+              "5",
+              "0",
+              ".",
+              "8",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1"
+            ],
+            "count": 188,
+            "good": 84,
+            "is_special_values": false,
+            "total_iv": 0.02551455,
+            "variable": "num_skewed",
+            "woe": -0.05725657
+          },
+          {
+            "bad": 116,
+            "badprob": 0.49361702,
+            "bin": "[750.8000000000001,907.6)",
+            "bin_iv": 0.00780524,
+            "breaks": [
+              "9",
+              "0",
+              "7",
+              ".",
+              "6"
+            ],
+            "count": 235,
+            "good": 119,
+            "is_special_values": false,
+            "total_iv": 0.02551455,
+            "variable": "num_skewed",
+            "woe": 0.18185083
+          },
+          {
+            "bad": 177,
+            "badprob": 0.5412844,
+            "bin": "[907.6,1121.0)",
+            "bin_iv": 2.765e-05,
+            "breaks": [
+              "1",
+              "1",
+              "2",
+              "1",
+              ".",
+              "0"
+            ],
+            "count": 327,
+            "good": 150,
+            "is_special_values": false,
+            "total_iv": 0.02551455,
+            "variable": "num_skewed",
+            "woe": -0.00919691
+          },
+          {
+            "bad": 56,
+            "badprob": 0.58947368,
+            "bin": "[1121.0,1183.0)",
+            "bin_iv": 0.00396509,
+            "breaks": [
+              "1",
+              "1",
+              "8",
+              "3",
+              ".",
+              "0"
+            ],
+            "count": 95,
+            "good": 39,
+            "is_special_values": false,
+            "total_iv": 0.02551455,
+            "variable": "num_skewed",
+            "woe": -0.20547252
+          },
+          {
+            "bad": 22,
+            "badprob": 0.46808511,
+            "bin": "[1183.0,1213.0)",
+            "bin_iv": 0.00381149,
+            "breaks": [
+              "1",
+              "2",
+              "1",
+              "3",
+              ".",
+              "0"
+            ],
+            "count": 47,
+            "good": 25,
+            "is_special_values": false,
+            "total_iv": 0.02551455,
+            "variable": "num_skewed",
+            "woe": 0.2841509
+          },
+          {
+            "bad": 31,
+            "badprob": 0.64583333,
+            "bin": "[1213.0,inf)",
+            "bin_iv": 0.00917249,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 48,
+            "good": 17,
+            "is_special_values": false,
+            "total_iv": 0.02551455,
+            "variable": "num_skewed",
+            "woe": -0.44445633
+          }
+        ]
+      }
+    },
+    "synthetic_quantile_chi2_ib20_limit5": {
+      "dataset": "synthetic",
+      "kwargs": {
+        "bin_num_limit": 5,
+        "initial_bins": 20
+      },
+      "methods": [
+        "quantile",
+        "chi2"
+      ],
+      "n_rows": 1000,
+      "special_values": null,
+      "status": "ok",
+      "target": "target",
+      "variables": {
+        "cat_ok": [
+          {
+            "bad": 21,
+            "badprob": 0.525,
+            "bin": "missing",
+            "bin_iv": 0.00012674,
+            "breaks": [
+              "m",
+              "i",
+              "s",
+              "s",
+              "i",
+              "n",
+              "g"
+            ],
+            "count": 40,
+            "good": 19,
+            "is_special_values": true,
+            "total_iv": 0.00013203,
+            "variable": "cat_ok",
+            "woe": 0.05623407
+          },
+          {
+            "bad": 518,
+            "badprob": 0.53958333,
+            "bin": "cat0%,%cat5%,%cat3%,%unknown%,%cat2%,%cat6%,%cat1%,%cat7%,%cat4",
+            "bin_iv": 5.29e-06,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "0",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "5",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "3",
+              "%",
+              ",",
+              "%",
+              "u",
+              "n",
+              "k",
+              "n",
+              "o",
+              "w",
+              "n",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "2",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "6",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "1",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "7",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "4"
+            ],
+            "count": 960,
+            "good": 442,
+            "is_special_values": false,
+            "total_iv": 0.00013203,
+            "variable": "cat_ok",
+            "woe": -0.00234783
+          }
+        ],
+        "num_discrete": [
+          {
+            "bad": 539,
+            "badprob": 0.539,
+            "bin": "[-inf,inf)",
+            "bin_iv": 0.0,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 1000,
+            "good": 461,
+            "is_special_values": false,
+            "total_iv": 0.0,
+            "variable": "num_discrete",
+            "woe": 0.0
+          }
+        ],
+        "num_normal": [
+          {
+            "bad": 32,
+            "badprob": 0.53333333,
+            "bin": "missing",
+            "bin_iv": 3.118e-05,
+            "breaks": [
+              "m",
+              "i",
+              "s",
+              "s",
+              "i",
+              "n",
+              "g"
+            ],
+            "count": 60,
+            "good": 28,
+            "is_special_values": true,
+            "total_iv": 3.317e-05,
+            "variable": "num_normal",
+            "woe": 0.02278614
+          },
+          {
+            "bad": 507,
+            "badprob": 0.5393617,
+            "bin": "[-inf,inf)",
+            "bin_iv": 1.99e-06,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 940,
+            "good": 433,
+            "is_special_values": false,
+            "total_iv": 3.317e-05,
+            "variable": "num_normal",
+            "woe": -0.00145575
+          }
+        ],
+        "num_signal": [
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[-inf,2.4690000000000003)",
+            "bin_iv": 5.9738103,
+            "breaks": [
+              "2",
+              ".",
+              "4",
+              "6",
+              "9",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 403,
+            "good": 403,
+            "is_special_values": false,
+            "total_iv": 11.75003346,
+            "variable": "num_signal",
+            "woe": 6.84824447
+          },
+          {
+            "bad": 14,
+            "badprob": 0.29787234,
+            "bin": "[2.4690000000000003,2.798)",
+            "bin_iv": 0.04617607,
+            "breaks": [
+              "2",
+              ".",
+              "7",
+              "9",
+              "8"
+            ],
+            "count": 47,
+            "good": 33,
+            "is_special_values": false,
+            "total_iv": 11.75003346,
+            "variable": "num_signal",
+            "woe": 1.01361096
+          },
+          {
+            "bad": 27,
+            "badprob": 0.58695652,
+            "bin": "[2.798,3.0620000000000003)",
+            "bin_iv": 0.00173297,
+            "breaks": [
+              "3",
+              ".",
+              "0",
+              "6",
+              "2",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 46,
+            "good": 19,
+            "is_special_values": false,
+            "total_iv": 11.75003346,
+            "variable": "num_signal",
+            "woe": -0.19523716
+          },
+          {
+            "bad": 43,
+            "badprob": 0.87755102,
+            "bin": "[3.0620000000000003,3.375)",
+            "bin_iv": 0.12095002,
+            "breaks": [
+              "3",
+              ".",
+              "3",
+              "7",
+              "5"
+            ],
+            "count": 49,
+            "good": 6,
+            "is_special_values": false,
+            "total_iv": 11.75003346,
+            "variable": "num_signal",
+            "woe": -1.81327992
+          },
+          {
+            "bad": 455,
+            "badprob": 1.0,
+            "bin": "[3.375,inf)",
+            "bin_iv": 5.6073641,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 455,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 11.75003346,
+            "variable": "num_signal",
+            "woe": -6.65728387
+          }
+        ],
+        "num_skewed": [
+          {
+            "bad": 539,
+            "badprob": 0.539,
+            "bin": "[-inf,inf)",
+            "bin_iv": 0.0,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 1000,
+            "good": 461,
+            "is_special_values": false,
+            "total_iv": 0.0,
+            "variable": "num_skewed",
+            "woe": 0.0
+          }
+        ]
+      }
+    },
+    "synthetic_quantile_ib20": {
+      "dataset": "synthetic",
+      "kwargs": {
+        "initial_bins": 20
+      },
+      "methods": [
+        "quantile"
+      ],
+      "n_rows": 1000,
+      "special_values": null,
+      "status": "ok",
+      "target": "target",
+      "variables": {
+        "cat_ok": [
+          {
+            "bad": 21,
+            "badprob": 0.525,
+            "bin": "missing",
+            "bin_iv": 0.00012674,
+            "breaks": [
+              "m",
+              "i",
+              "s",
+              "s",
+              "i",
+              "n",
+              "g"
+            ],
+            "count": 40,
+            "good": 19,
+            "is_special_values": true,
+            "total_iv": 0.00782421,
+            "variable": "cat_ok",
+            "woe": 0.05623407
+          },
+          {
+            "bad": 66,
+            "badprob": 0.57391304,
+            "bin": "cat0",
+            "bin_iv": 0.00228667,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "0"
+            ],
+            "count": 115,
+            "good": 49,
+            "is_special_values": false,
+            "total_iv": 0.00782421,
+            "variable": "cat_ok",
+            "woe": -0.14151692
+          },
+          {
+            "bad": 60,
+            "badprob": 0.52173913,
+            "bin": "cat1",
+            "bin_iv": 0.00055366,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "1"
+            ],
+            "count": 115,
+            "good": 55,
+            "is_special_values": false,
+            "total_iv": 0.00782421,
+            "variable": "cat_ok",
+            "woe": 0.06930615
+          },
+          {
+            "bad": 62,
+            "badprob": 0.53913043,
+            "bin": "cat2",
+            "bin_iv": 3e-08,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "2"
+            ],
+            "count": 115,
+            "good": 53,
+            "is_special_values": false,
+            "total_iv": 0.00782421,
+            "variable": "cat_ok",
+            "woe": -0.00052494
+          },
+          {
+            "bad": 64,
+            "badprob": 0.55652174,
+            "bin": "cat3",
+            "bin_iv": 0.00057365,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "3"
+            ],
+            "count": 115,
+            "good": 51,
+            "is_special_values": false,
+            "total_iv": 0.00782421,
+            "variable": "cat_ok",
+            "woe": -0.07073992
+          },
+          {
+            "bad": 58,
+            "badprob": 0.50434783,
+            "bin": "cat4",
+            "bin_iv": 0.00222803,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "4"
+            ],
+            "count": 115,
+            "good": 57,
+            "is_special_values": false,
+            "total_iv": 0.00782421,
+            "variable": "cat_ok",
+            "woe": 0.13892579
+          },
+          {
+            "bad": 65,
+            "badprob": 0.56521739,
+            "bin": "cat5",
+            "bin_iv": 0.00128675,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "5"
+            ],
+            "count": 115,
+            "good": 50,
+            "is_special_values": false,
+            "total_iv": 0.00782421,
+            "variable": "cat_ok",
+            "woe": -0.10604674
+          },
+          {
+            "bad": 61,
+            "badprob": 0.53043478,
+            "bin": "cat6",
+            "bin_iv": 0.00013648,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "6"
+            ],
+            "count": 115,
+            "good": 54,
+            "is_special_values": false,
+            "total_iv": 0.00782421,
+            "variable": "cat_ok",
+            "woe": 0.03442771
+          },
+          {
+            "bad": 60,
+            "badprob": 0.52173913,
+            "bin": "cat7",
+            "bin_iv": 0.00055366,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "7"
+            ],
+            "count": 115,
+            "good": 55,
+            "is_special_values": false,
+            "total_iv": 0.00782421,
+            "variable": "cat_ok",
+            "woe": 0.06930615
+          },
+          {
+            "bad": 22,
+            "badprob": 0.55,
+            "bin": "unknown",
+            "bin_iv": 7.854e-05,
+            "breaks": [
+              "u",
+              "n",
+              "k",
+              "n",
+              "o",
+              "w",
+              "n"
+            ],
+            "count": 40,
+            "good": 18,
+            "is_special_values": false,
+            "total_iv": 0.00782421,
+            "variable": "cat_ok",
+            "woe": -0.04435317
+          }
+        ],
+        "num_discrete": [
+          {
+            "bad": 21,
+            "badprob": 0.525,
+            "bin": "[-inf,0.0)",
+            "bin_iv": 0.00012674,
+            "breaks": [
+              "0",
+              ".",
+              "0"
+            ],
+            "count": 40,
+            "good": 19,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": 0.05623407
+          },
+          {
+            "bad": 89,
+            "badprob": 0.55625,
+            "bin": "[0.0,1.0)",
+            "bin_iv": 0.00077352,
+            "breaks": [
+              "1",
+              ".",
+              "0"
+            ],
+            "count": 160,
+            "good": 71,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": -0.06963896
+          },
+          {
+            "bad": 85,
+            "badprob": 0.53459119,
+            "bin": "[1.0,2.0)",
+            "bin_iv": 5.002e-05,
+            "breaks": [
+              "2",
+              ".",
+              "0"
+            ],
+            "count": 159,
+            "good": 74,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": 0.01773136
+          },
+          {
+            "bad": 85,
+            "badprob": 0.53459119,
+            "bin": "[2.0,3.0)",
+            "bin_iv": 5.002e-05,
+            "breaks": [
+              "3",
+              ".",
+              "0"
+            ],
+            "count": 159,
+            "good": 74,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": 0.01773136
+          },
+          {
+            "bad": 88,
+            "badprob": 0.54658385,
+            "bin": "[3.0,4.0)",
+            "bin_iv": 0.00015017,
+            "breaks": [
+              "4",
+              ".",
+              "0"
+            ],
+            "count": 161,
+            "good": 73,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": -0.03055985
+          },
+          {
+            "bad": 171,
+            "badprob": 0.53271028,
+            "bin": "[4.0,inf)",
+            "bin_iv": 0.00020549,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 321,
+            "good": 150,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": 0.02528927
+          }
+        ],
+        "num_normal": [
+          {
+            "bad": 32,
+            "badprob": 0.53333333,
+            "bin": "missing",
+            "bin_iv": 3.118e-05,
+            "breaks": [
+              "m",
+              "i",
+              "s",
+              "s",
+              "i",
+              "n",
+              "g"
+            ],
+            "count": 60,
+            "good": 28,
+            "is_special_values": true,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": 0.02278614
+          },
+          {
+            "bad": 26,
+            "badprob": 0.56521739,
+            "bin": "[-inf,-4.219)",
+            "bin_iv": 0.0005147,
+            "breaks": [
+              "-",
+              "4",
+              ".",
+              "2",
+              "1",
+              "9"
+            ],
+            "count": 46,
+            "good": 20,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.10604674
+          },
+          {
+            "bad": 23,
+            "badprob": 0.5,
+            "bin": "[-4.219,-3.75)",
+            "bin_iv": 0.0011286,
+            "breaks": [
+              "-",
+              "3",
+              ".",
+              "7",
+              "5"
+            ],
+            "count": 46,
+            "good": 23,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": 0.15631753
+          },
+          {
+            "bad": 30,
+            "badprob": 0.53571429,
+            "bin": "[-3.75,-3.281)",
+            "bin_iv": 9.79e-06,
+            "breaks": [
+              "-",
+              "3",
+              ".",
+              "2",
+              "8",
+              "1"
+            ],
+            "count": 56,
+            "good": 26,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": 0.01321668
+          },
+          {
+            "bad": 26,
+            "badprob": 0.54166667,
+            "bin": "[-3.281,-2.8120000000000003)",
+            "bin_iv": 5.53e-06,
+            "breaks": [
+              "-",
+              "2",
+              ".",
+              "8",
+              "1",
+              "2",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 48,
+            "good": 22,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.01073656
+          },
+          {
+            "bad": 21,
+            "badprob": 0.55263158,
+            "bin": "[-2.8120000000000003,-2.344)",
+            "bin_iv": 0.00011464,
+            "breaks": [
+              "-",
+              "2",
+              ".",
+              "3",
+              "4",
+              "4"
+            ],
+            "count": 38,
+            "good": 17,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.05499157
+          },
+          {
+            "bad": 26,
+            "badprob": 0.56521739,
+            "bin": "[-2.344,-1.875)",
+            "bin_iv": 0.0005147,
+            "breaks": [
+              "-",
+              "1",
+              ".",
+              "8",
+              "7",
+              "5"
+            ],
+            "count": 46,
+            "good": 20,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.10604674
+          },
+          {
+            "bad": 30,
+            "badprob": 0.53571429,
+            "bin": "[-1.875,-1.4060000000000001)",
+            "bin_iv": 9.79e-06,
+            "breaks": [
+              "-",
+              "1",
+              ".",
+              "4",
+              "0",
+              "6",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1"
+            ],
+            "count": 56,
+            "good": 26,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": 0.01321668
+          },
+          {
+            "bad": 20,
+            "badprob": 0.54054054,
+            "bin": "[-1.4060000000000001,-0.9375)",
+            "bin_iv": 1.42e-06,
+            "breaks": [
+              "-",
+              "0",
+              ".",
+              "9",
+              "3",
+              "7",
+              "5"
+            ],
+            "count": 37,
+            "good": 17,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.0062014
+          },
+          {
+            "bad": 25,
+            "badprob": 0.53191489,
+            "bin": "[-0.9375,-0.4688)",
+            "bin_iv": 3.817e-05,
+            "breaks": [
+              "-",
+              "0",
+              ".",
+              "4",
+              "6",
+              "8",
+              "8"
+            ],
+            "count": 47,
+            "good": 22,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": 0.02848416
+          },
+          {
+            "bad": 24,
+            "badprob": 0.52173913,
+            "bin": "[-0.4688,0.0)",
+            "bin_iv": 0.00022146,
+            "breaks": [
+              "0",
+              ".",
+              "0"
+            ],
+            "count": 46,
+            "good": 22,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": 0.06930615
+          },
+          {
+            "bad": 31,
+            "badprob": 0.55357143,
+            "bin": "[0.0,0.4688)",
+            "bin_iv": 0.00019308,
+            "breaks": [
+              "0",
+              ".",
+              "4",
+              "6",
+              "8",
+              "8"
+            ],
+            "count": 56,
+            "good": 25,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.05879385
+          },
+          {
+            "bad": 20,
+            "badprob": 0.54054054,
+            "bin": "[0.4688,0.9375)",
+            "bin_iv": 1.42e-06,
+            "breaks": [
+              "0",
+              ".",
+              "9",
+              "3",
+              "7",
+              "5"
+            ],
+            "count": 37,
+            "good": 17,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.0062014
+          },
+          {
+            "bad": 23,
+            "badprob": 0.5,
+            "bin": "[0.9375,1.4060000000000001)",
+            "bin_iv": 0.0011286,
+            "breaks": [
+              "1",
+              ".",
+              "4",
+              "0",
+              "6",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1"
+            ],
+            "count": 46,
+            "good": 23,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": 0.15631753
+          },
+          {
+            "bad": 26,
+            "badprob": 0.55319149,
+            "bin": "[1.4060000000000001,1.875)",
+            "bin_iv": 0.0001537,
+            "breaks": [
+              "1",
+              ".",
+              "8",
+              "7",
+              "5"
+            ],
+            "count": 47,
+            "good": 21,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.05725657
+          },
+          {
+            "bad": 31,
+            "badprob": 0.56363636,
+            "bin": "[1.875,2.344)",
+            "bin_iv": 0.00054322,
+            "breaks": [
+              "2",
+              ".",
+              "3",
+              "4",
+              "4"
+            ],
+            "count": 55,
+            "good": 24,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.09961585
+          },
+          {
+            "bad": 21,
+            "badprob": 0.55263158,
+            "bin": "[2.344,2.8120000000000003)",
+            "bin_iv": 0.00011464,
+            "breaks": [
+              "2",
+              ".",
+              "8",
+              "1",
+              "2",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 38,
+            "good": 17,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.05499157
+          },
+          {
+            "bad": 24,
+            "badprob": 0.52173913,
+            "bin": "[2.8120000000000003,3.281)",
+            "bin_iv": 0.00022146,
+            "breaks": [
+              "3",
+              ".",
+              "2",
+              "8",
+              "1"
+            ],
+            "count": 46,
+            "good": 22,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": 0.06930615
+          },
+          {
+            "bad": 24,
+            "badprob": 0.52173913,
+            "bin": "[3.281,3.75)",
+            "bin_iv": 0.00022146,
+            "breaks": [
+              "3",
+              ".",
+              "7",
+              "5"
+            ],
+            "count": 46,
+            "good": 22,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": 0.06930615
+          },
+          {
+            "bad": 31,
+            "badprob": 0.55357143,
+            "bin": "[3.75,4.223)",
+            "bin_iv": 0.00019308,
+            "breaks": [
+              "4",
+              ".",
+              "2",
+              "2",
+              "3"
+            ],
+            "count": 56,
+            "good": 25,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": -0.05879385
+          },
+          {
+            "bad": 25,
+            "badprob": 0.53191489,
+            "bin": "[4.223,inf)",
+            "bin_iv": 3.817e-05,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 47,
+            "good": 22,
+            "is_special_values": false,
+            "total_iv": 0.00539882,
+            "variable": "num_normal",
+            "woe": 0.02848416
+          }
+        ],
+        "num_signal": [
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[-inf,0.3438)",
+            "bin_iv": 0.51918158,
+            "breaks": [
+              "0",
+              ".",
+              "3",
+              "4",
+              "3",
+              "8"
+            ],
+            "count": 51,
+            "good": 51,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": 4.77897004
+          },
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[0.3438,0.6844)",
+            "bin_iv": 0.4944747,
+            "breaks": [
+              "0",
+              ".",
+              "6",
+              "8",
+              "4",
+              "4"
+            ],
+            "count": 49,
+            "good": 49,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": 4.7389647
+          },
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[0.6844,0.9688)",
+            "bin_iv": 0.53159917,
+            "breaks": [
+              "0",
+              ".",
+              "9",
+              "6",
+              "8",
+              "8"
+            ],
+            "count": 52,
+            "good": 52,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": 4.79838812
+          },
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[0.9688,1.25)",
+            "bin_iv": 0.43349847,
+            "breaks": [
+              "1",
+              ".",
+              "2",
+              "5"
+            ],
+            "count": 44,
+            "good": 44,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": 4.63133404
+          },
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[1.25,1.562)",
+            "bin_iv": 0.48218716,
+            "breaks": [
+              "1",
+              ".",
+              "5",
+              "6",
+              "2"
+            ],
+            "count": 48,
+            "good": 48,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": 4.71834541
+          },
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[1.562,1.875)",
+            "bin_iv": 0.55655852,
+            "breaks": [
+              "1",
+              ".",
+              "8",
+              "7",
+              "5"
+            ],
+            "count": 54,
+            "good": 54,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": 4.83612845
+          },
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[1.875,2.156)",
+            "bin_iv": 0.4944747,
+            "breaks": [
+              "2",
+              ".",
+              "1",
+              "5",
+              "6"
+            ],
+            "count": 49,
+            "good": 49,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": 4.7389647
+          },
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[2.156,2.4690000000000003)",
+            "bin_iv": 0.5816783,
+            "breaks": [
+              "2",
+              ".",
+              "4",
+              "6",
+              "9",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 56,
+            "good": 56,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": 4.87249609
+          },
+          {
+            "bad": 14,
+            "badprob": 0.29787234,
+            "bin": "[2.4690000000000003,2.798)",
+            "bin_iv": 0.04562521,
+            "breaks": [
+              "2",
+              ".",
+              "7",
+              "9",
+              "8"
+            ],
+            "count": 47,
+            "good": 33,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": 1.01144746
+          },
+          {
+            "bad": 27,
+            "badprob": 0.58695652,
+            "bin": "[2.798,3.0620000000000003)",
+            "bin_iv": 0.00175833,
+            "breaks": [
+              "3",
+              ".",
+              "0",
+              "6",
+              "2",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 46,
+            "good": 19,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -0.19740066
+          },
+          {
+            "bad": 43,
+            "badprob": 0.87755102,
+            "bin": "[3.0620000000000003,3.375)",
+            "bin_iv": 0.12036448,
+            "breaks": [
+              "3",
+              ".",
+              "3",
+              "7",
+              "5"
+            ],
+            "count": 49,
+            "good": 6,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -1.81544342
+          },
+          {
+            "bad": 57,
+            "badprob": 1.0,
+            "bin": "[3.375,3.688)",
+            "bin_iv": 0.47608274,
+            "breaks": [
+              "3",
+              ".",
+              "6",
+              "8",
+              "8"
+            ],
+            "count": 57,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -4.58220123
+          },
+          {
+            "bad": 46,
+            "badprob": 1.0,
+            "bin": "[3.688,4.0)",
+            "bin_iv": 0.36532397,
+            "breaks": [
+              "4",
+              ".",
+              "0"
+            ],
+            "count": 46,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -4.36779135
+          },
+          {
+            "bad": 47,
+            "badprob": 1.0,
+            "bin": "[4.0,4.281)",
+            "bin_iv": 0.37520618,
+            "breaks": [
+              "4",
+              ".",
+              "2",
+              "8",
+              "1"
+            ],
+            "count": 47,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -4.38929756
+          },
+          {
+            "bad": 56,
+            "badprob": 1.0,
+            "bin": "[4.281,4.593999999999999)",
+            "bin_iv": 0.46583771,
+            "breaks": [
+              "4",
+              ".",
+              "5",
+              "9",
+              "3",
+              "9",
+              "9",
+              "9",
+              "9",
+              "9",
+              "9",
+              "9",
+              "9",
+              "9",
+              "9",
+              "9",
+              "9"
+            ],
+            "count": 56,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -4.56450165
+          },
+          {
+            "bad": 49,
+            "badprob": 1.0,
+            "bin": "[4.593999999999999,4.913)",
+            "bin_iv": 0.39508878,
+            "breaks": [
+              "4",
+              ".",
+              "9",
+              "1",
+              "3"
+            ],
+            "count": 49,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -4.43097026
+          },
+          {
+            "bad": 51,
+            "badprob": 1.0,
+            "bin": "[4.913,5.188000000000001)",
+            "bin_iv": 0.41512355,
+            "breaks": [
+              "5",
+              ".",
+              "1",
+              "8",
+              "8",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1"
+            ],
+            "count": 51,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -4.47097559
+          },
+          {
+            "bad": 42,
+            "badprob": 1.0,
+            "bin": "[5.188000000000001,5.5)",
+            "bin_iv": 0.32620993,
+            "breaks": [
+              "5",
+              ".",
+              "5"
+            ],
+            "count": 42,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -4.27681958
+          },
+          {
+            "bad": 52,
+            "badprob": 1.0,
+            "bin": "[5.5,5.812)",
+            "bin_iv": 0.42519609,
+            "breaks": [
+              "5",
+              ".",
+              "8",
+              "1",
+              "2"
+            ],
+            "count": 52,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -4.49039368
+          },
+          {
+            "bad": 55,
+            "badprob": 1.0,
+            "bin": "[5.812,inf)",
+            "bin_iv": 0.4556259,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 55,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 7.96109547,
+            "variable": "num_signal",
+            "woe": -4.54648314
+          }
+        ],
+        "num_skewed": [
+          {
+            "bad": 53,
+            "badprob": 0.53,
+            "bin": "[-inf,650.9000000000001)",
+            "bin_iv": 0.00013102,
+            "breaks": [
+              "6",
+              "5",
+              "0",
+              ".",
+              "9",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1"
+            ],
+            "count": 100,
+            "good": 47,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": 0.03617322
+          },
+          {
+            "bad": 28,
+            "badprob": 0.56,
+            "bin": "[650.9000000000001,683.9)",
+            "bin_iv": 0.00035853,
+            "breaks": [
+              "6",
+              "8",
+              "3",
+              ".",
+              "9"
+            ],
+            "count": 50,
+            "good": 22,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": -0.08484453
+          },
+          {
+            "bad": 29,
+            "badprob": 0.58,
+            "bin": "[683.9,717.8)",
+            "bin_iv": 0.00137329,
+            "breaks": [
+              "7",
+              "1",
+              "7",
+              ".",
+              "8"
+            ],
+            "count": 50,
+            "good": 21,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": -0.16645586
+          },
+          {
+            "bad": 28,
+            "badprob": 0.56,
+            "bin": "[717.8,751.8000000000001)",
+            "bin_iv": 0.00035853,
+            "breaks": [
+              "7",
+              "5",
+              "1",
+              ".",
+              "8",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1"
+            ],
+            "count": 50,
+            "good": 22,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": -0.08484453
+          },
+          {
+            "bad": 25,
+            "badprob": 0.51020408,
+            "bin": "[751.8000000000001,786.0)",
+            "bin_iv": 0.00065585,
+            "breaks": [
+              "7",
+              "8",
+              "6",
+              ".",
+              "0"
+            ],
+            "count": 49,
+            "good": 24,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": 0.11549553
+          },
+          {
+            "bad": 26,
+            "badprob": 0.52,
+            "bin": "[786.0,820.0)",
+            "bin_iv": 0.00029162,
+            "breaks": [
+              "8",
+              "2",
+              "0",
+              ".",
+              "0"
+            ],
+            "count": 50,
+            "good": 24,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": 0.07627482
+          },
+          {
+            "bad": 26,
+            "badprob": 0.50980392,
+            "bin": "[820.0,853.6)",
+            "bin_iv": 0.0007017,
+            "breaks": [
+              "8",
+              "5",
+              "3",
+              ".",
+              "6"
+            ],
+            "count": 51,
+            "good": 25,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": 0.11709681
+          },
+          {
+            "bad": 20,
+            "badprob": 0.4,
+            "bin": "[853.6,886.6)",
+            "bin_iv": 0.01571316,
+            "breaks": [
+              "8",
+              "8",
+              "6",
+              ".",
+              "6"
+            ],
+            "count": 50,
+            "good": 30,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": 0.56178264
+          },
+          {
+            "bad": 29,
+            "badprob": 0.58,
+            "bin": "[886.6,918.5)",
+            "bin_iv": 0.00137329,
+            "breaks": [
+              "9",
+              "1",
+              "8",
+              ".",
+              "5"
+            ],
+            "count": 50,
+            "good": 21,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": -0.16645586
+          },
+          {
+            "bad": 28,
+            "badprob": 0.56,
+            "bin": "[918.5,951.4)",
+            "bin_iv": 0.00035853,
+            "breaks": [
+              "9",
+              "5",
+              "1",
+              ".",
+              "4"
+            ],
+            "count": 50,
+            "good": 22,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": -0.08484453
+          },
+          {
+            "bad": 27,
+            "badprob": 0.54,
+            "bin": "[951.4,983.4000000000001)",
+            "bin_iv": 8.1e-07,
+            "breaks": [
+              "9",
+              "8",
+              "3",
+              ".",
+              "4",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1"
+            ],
+            "count": 50,
+            "good": 23,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": -0.00402512
+          },
+          {
+            "bad": 24,
+            "badprob": 0.48979592,
+            "bin": "[983.4000000000001,1016.0)",
+            "bin_iv": 0.00191285,
+            "breaks": [
+              "1",
+              "0",
+              "1",
+              "6",
+              ".",
+              "0"
+            ],
+            "count": 49,
+            "good": 25,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": 0.19713952
+          },
+          {
+            "bad": 27,
+            "badprob": 0.55102041,
+            "bin": "[1016.0,1048.0)",
+            "bin_iv": 0.00011491,
+            "breaks": [
+              "1",
+              "0",
+              "4",
+              "8",
+              ".",
+              "0"
+            ],
+            "count": 49,
+            "good": 22,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": -0.04847688
+          },
+          {
+            "bad": 30,
+            "badprob": 0.58823529,
+            "bin": "[1048.0,1081.0)",
+            "bin_iv": 0.00202471,
+            "breaks": [
+              "1",
+              "0",
+              "8",
+              "1",
+              ".",
+              "0"
+            ],
+            "count": 51,
+            "good": 21,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": -0.20035742
+          },
+          {
+            "bad": 26,
+            "badprob": 0.53061224,
+            "bin": "[1081.0,1113.0)",
+            "bin_iv": 5.577e-05,
+            "breaks": [
+              "1",
+              "1",
+              "1",
+              "3",
+              ".",
+              "0"
+            ],
+            "count": 49,
+            "good": 23,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": 0.03371521
+          },
+          {
+            "bad": 28,
+            "badprob": 0.54901961,
+            "bin": "[1113.0,1146.0)",
+            "bin_iv": 8.307e-05,
+            "breaks": [
+              "1",
+              "1",
+              "4",
+              "6",
+              ".",
+              "0"
+            ],
+            "count": 51,
+            "good": 23,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": -0.04039277
+          },
+          {
+            "bad": 26,
+            "badprob": 0.53061224,
+            "bin": "[1146.0,1178.0)",
+            "bin_iv": 5.577e-05,
+            "breaks": [
+              "1",
+              "1",
+              "7",
+              "8",
+              ".",
+              "0"
+            ],
+            "count": 49,
+            "good": 23,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": 0.03371521
+          },
+          {
+            "bad": 27,
+            "badprob": 0.52941176,
+            "bin": "[1178.0,1211.0)",
+            "bin_iv": 7.583e-05,
+            "breaks": [
+              "1",
+              "2",
+              "1",
+              "1",
+              ".",
+              "0"
+            ],
+            "count": 51,
+            "good": 24,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": 0.03853449
+          },
+          {
+            "bad": 32,
+            "badprob": 0.62745098,
+            "bin": "[1211.0,inf)",
+            "bin_iv": 0.006626,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 51,
+            "good": 19,
+            "is_special_values": false,
+            "total_iv": 0.03226523,
+            "variable": "num_skewed",
+            "woe": -0.3649794
+          }
+        ]
+      }
+    },
+    "synthetic_quantile_tree_ib20_limit5": {
+      "dataset": "synthetic",
+      "kwargs": {
+        "bin_num_limit": 5,
+        "initial_bins": 20
+      },
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "n_rows": 1000,
+      "special_values": null,
+      "status": "ok",
+      "target": "target",
+      "variables": {
+        "cat_ok": [
+          {
+            "bad": 21,
+            "badprob": 0.525,
+            "bin": "missing",
+            "bin_iv": 0.00012674,
+            "breaks": [
+              "m",
+              "i",
+              "s",
+              "s",
+              "i",
+              "n",
+              "g"
+            ],
+            "count": 40,
+            "good": 19,
+            "is_special_values": true,
+            "total_iv": 0.00701526,
+            "variable": "cat_ok",
+            "woe": 0.05623407
+          },
+          {
+            "bad": 217,
+            "badprob": 0.56363636,
+            "bin": "cat0%,%cat5%,%cat3%,%unknown",
+            "bin_iv": 0.00380256,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "0",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "5",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "3",
+              "%",
+              ",",
+              "%",
+              "u",
+              "n",
+              "k",
+              "n",
+              "o",
+              "w",
+              "n"
+            ],
+            "count": 385,
+            "good": 168,
+            "is_special_values": false,
+            "total_iv": 0.00701526,
+            "variable": "cat_ok",
+            "woe": -0.09961585
+          },
+          {
+            "bad": 243,
+            "badprob": 0.52826087,
+            "bin": "cat2%,%cat6%,%cat1%,%cat7",
+            "bin_iv": 0.00085793,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "2",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "6",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "1",
+              "%",
+              ",",
+              "%",
+              "c",
+              "a",
+              "t",
+              "7"
+            ],
+            "count": 460,
+            "good": 217,
+            "is_special_values": false,
+            "total_iv": 0.00701526,
+            "variable": "cat_ok",
+            "woe": 0.04315344
+          },
+          {
+            "bad": 58,
+            "badprob": 0.50434783,
+            "bin": "cat4",
+            "bin_iv": 0.00222803,
+            "breaks": [
+              "c",
+              "a",
+              "t",
+              "4"
+            ],
+            "count": 115,
+            "good": 57,
+            "is_special_values": false,
+            "total_iv": 0.00701526,
+            "variable": "cat_ok",
+            "woe": 0.13892579
+          }
+        ],
+        "num_discrete": [
+          {
+            "bad": 21,
+            "badprob": 0.525,
+            "bin": "[-inf,0.0)",
+            "bin_iv": 0.00012674,
+            "breaks": [
+              "0",
+              ".",
+              "0"
+            ],
+            "count": 40,
+            "good": 19,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": 0.05623407
+          },
+          {
+            "bad": 89,
+            "badprob": 0.55625,
+            "bin": "[0.0,1.0)",
+            "bin_iv": 0.00077352,
+            "breaks": [
+              "1",
+              ".",
+              "0"
+            ],
+            "count": 160,
+            "good": 71,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": -0.06963896
+          },
+          {
+            "bad": 170,
+            "badprob": 0.53459119,
+            "bin": "[1.0,3.0)",
+            "bin_iv": 0.00010005,
+            "breaks": [
+              "3",
+              ".",
+              "0"
+            ],
+            "count": 318,
+            "good": 148,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": 0.01773136
+          },
+          {
+            "bad": 88,
+            "badprob": 0.54658385,
+            "bin": "[3.0,4.0)",
+            "bin_iv": 0.00015017,
+            "breaks": [
+              "4",
+              ".",
+              "0"
+            ],
+            "count": 161,
+            "good": 73,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": -0.03055985
+          },
+          {
+            "bad": 171,
+            "badprob": 0.53271028,
+            "bin": "[4.0,inf)",
+            "bin_iv": 0.00020549,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 321,
+            "good": 150,
+            "is_special_values": false,
+            "total_iv": 0.00135596,
+            "variable": "num_discrete",
+            "woe": 0.02528927
+          }
+        ],
+        "num_normal": [
+          {
+            "bad": 32,
+            "badprob": 0.53333333,
+            "bin": "missing",
+            "bin_iv": 3.118e-05,
+            "breaks": [
+              "m",
+              "i",
+              "s",
+              "s",
+              "i",
+              "n",
+              "g"
+            ],
+            "count": 60,
+            "good": 28,
+            "is_special_values": true,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.02278614
+          },
+          {
+            "bad": 26,
+            "badprob": 0.56521739,
+            "bin": "[-inf,-4.219)",
+            "bin_iv": 0.0005147,
+            "breaks": [
+              "-",
+              "4",
+              ".",
+              "2",
+              "1",
+              "9"
+            ],
+            "count": 46,
+            "good": 20,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": -0.10604674
+          },
+          {
+            "bad": 23,
+            "badprob": 0.5,
+            "bin": "[-4.219,-3.75)",
+            "bin_iv": 0.0011286,
+            "breaks": [
+              "-",
+              "3",
+              ".",
+              "7",
+              "5"
+            ],
+            "count": 46,
+            "good": 23,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.15631753
+          },
+          {
+            "bad": 56,
+            "badprob": 0.53846154,
+            "bin": "[-3.75,-2.8120000000000003)",
+            "bin_iv": 4.9e-07,
+            "breaks": [
+              "-",
+              "2",
+              ".",
+              "8",
+              "1",
+              "2",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 104,
+            "good": 48,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.00216685
+          },
+          {
+            "bad": 47,
+            "badprob": 0.55952381,
+            "bin": "[-2.8120000000000003,-1.875)",
+            "bin_iv": 0.00057526,
+            "breaks": [
+              "-",
+              "1",
+              ".",
+              "8",
+              "7",
+              "5"
+            ],
+            "count": 84,
+            "good": 37,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": -0.08291216
+          },
+          {
+            "bad": 173,
+            "badprob": 0.53230769,
+            "bin": "[-1.875,1.406)",
+            "bin_iv": 0.00023552,
+            "breaks": [
+              "1",
+              ".",
+              "4",
+              "0",
+              "6"
+            ],
+            "count": 325,
+            "good": 152,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": 0.02690645
+          },
+          {
+            "bad": 182,
+            "badprob": 0.54328358,
+            "bin": "[1.406,inf)",
+            "bin_iv": 9.963e-05,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 335,
+            "good": 153,
+            "is_special_values": false,
+            "total_iv": 0.00258538,
+            "variable": "num_normal",
+            "woe": -0.01725124
+          }
+        ],
+        "num_signal": [
+          {
+            "bad": 0,
+            "badprob": 0.0,
+            "bin": "[-inf,2.4690000000000003)",
+            "bin_iv": 5.9738103,
+            "breaks": [
+              "2",
+              ".",
+              "4",
+              "6",
+              "9",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "3"
+            ],
+            "count": 403,
+            "good": 403,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": 6.84824447
+          },
+          {
+            "bad": 84,
+            "badprob": 0.5915493,
+            "bin": "[2.4690000000000003,3.375)",
+            "bin_iv": 0.00643123,
+            "breaks": [
+              "3",
+              ".",
+              "3",
+              "7",
+              "5"
+            ],
+            "count": 142,
+            "good": 58,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": -0.21421306
+          },
+          {
+            "bad": 455,
+            "badprob": 1.0,
+            "bin": "[3.375,inf)",
+            "bin_iv": 5.6073641,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 455,
+            "good": 0,
+            "is_special_values": false,
+            "total_iv": 11.58760563,
+            "variable": "num_signal",
+            "woe": -6.65728387
+          }
+        ],
+        "num_skewed": [
+          {
+            "bad": 53,
+            "badprob": 0.53,
+            "bin": "[-inf,650.9000000000001)",
+            "bin_iv": 0.00013102,
+            "breaks": [
+              "6",
+              "5",
+              "0",
+              ".",
+              "9",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1"
+            ],
+            "count": 100,
+            "good": 47,
+            "is_special_values": false,
+            "total_iv": 0.0262354,
+            "variable": "num_skewed",
+            "woe": 0.03617322
+          },
+          {
+            "bad": 85,
+            "badprob": 0.56666667,
+            "bin": "[650.9000000000001,751.8000000000001)",
+            "bin_iv": 0.00186969,
+            "breaks": [
+              "7",
+              "5",
+              "1",
+              ".",
+              "8",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1"
+            ],
+            "count": 150,
+            "good": 65,
+            "is_special_values": false,
+            "total_iv": 0.0262354,
+            "variable": "num_skewed",
+            "woe": -0.11194646
+          },
+          {
+            "bad": 77,
+            "badprob": 0.51333333,
+            "bin": "[751.8000000000001,853.6)",
+            "bin_iv": 0.00159547,
+            "breaks": [
+              "8",
+              "5",
+              "3",
+              ".",
+              "6"
+            ],
+            "count": 150,
+            "good": 73,
+            "is_special_values": false,
+            "total_iv": 0.0262354,
+            "variable": "num_skewed",
+            "woe": 0.10297155
+          },
+          {
+            "bad": 20,
+            "badprob": 0.4,
+            "bin": "[853.6,886.6)",
+            "bin_iv": 0.01571316,
+            "breaks": [
+              "8",
+              "8",
+              "6",
+              ".",
+              "6"
+            ],
+            "count": 50,
+            "good": 30,
+            "is_special_values": false,
+            "total_iv": 0.0262354,
+            "variable": "num_skewed",
+            "woe": 0.56178264
+          },
+          {
+            "bad": 272,
+            "badprob": 0.54509018,
+            "bin": "[886.6,1211.0)",
+            "bin_iv": 0.00030007,
+            "breaks": [
+              "1",
+              "2",
+              "1",
+              "1",
+              ".",
+              "0"
+            ],
+            "count": 499,
+            "good": 227,
+            "is_special_values": false,
+            "total_iv": 0.0262354,
+            "variable": "num_skewed",
+            "woe": -0.02453452
+          },
+          {
+            "bad": 32,
+            "badprob": 0.62745098,
+            "bin": "[1211.0,inf)",
+            "bin_iv": 0.006626,
+            "breaks": [
+              "i",
+              "n",
+              "f"
+            ],
+            "count": 51,
+            "good": 19,
+            "is_special_values": false,
+            "total_iv": 0.0262354,
+            "variable": "num_skewed",
+            "woe": -0.3649794
+          }
+        ]
+      }
+    }
+  },
+  "data_fingerprint": {
+    "column_checksums": {
+      "cat_ok": "65ca49e1",
+      "const_int": "9f974270",
+      "many_cats": "0357f5a3",
+      "num_discrete": "87ccfda7",
+      "num_normal": "3e96c487",
+      "num_signal": "238f9bdd",
+      "num_skewed": "14682f58",
+      "target": "7e1f7d07"
+    },
+    "columns": [
+      "num_normal",
+      "num_skewed",
+      "num_discrete",
+      "cat_ok",
+      "const_int",
+      "many_cats",
+      "num_signal",
+      "target"
+    ],
+    "n_rows": 1000
+  },
+  "dataset": "synthetic",
+  "float_digits": 8,
+  "golden_version": 1,
+  "snapshot_columns": [
+    "variable",
+    "bin",
+    "count",
+    "good",
+    "bad",
+    "badprob",
+    "woe",
+    "bin_iv",
+    "total_iv",
+    "breaks",
+    "is_special_values"
+  ]
+}

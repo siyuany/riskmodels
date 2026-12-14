@@ -1,5 +1,5 @@
 # -*- encoding: utf-8 -*-
-__version__ = '0.3.1'
+__version__ = '0.4.0'
 
 import syriskmodels.contrib as contrib
 import syriskmodels.datasets as datasets
@@ -9,8 +9,10 @@ import syriskmodels.logging as logging
 import syriskmodels.models as models
 import syriskmodels.rule as rule
 import syriskmodels.scorecard as scorecard
+import syriskmodels.stability as stability
 import syriskmodels.utils as utils
 
+from .contrib.config import ScorecardConfig
 from .datasets import load_creditcard, load_germancredit
 from .detector import detect
 from .evaluate import gains_table
@@ -23,6 +25,8 @@ from .scorecard import woebin_breaks
 from .scorecard import woebin_plot
 from .scorecard import woebin_ply
 from .scorecard import woebin_psi
+from .stability import StabilityConfig
+from .stability import compute_stability
 from .utils import monotonic
 from .utils import sample_stats
 
@@ -30,6 +34,8 @@ __all__ = [
     'contrib', 'datasets', 'detector', 'evaluate', 'logging', 'models', 'rule', 'scorecard',
     'utils', 'detect', 'gains_table', 'ks_score', 'model_eval', 'stepwise_lr',
     'make_scorecard', 'woebin', 'woebin_breaks', 'woebin_plot', 'woebin_ply',
-    'woebin_psi', 'monotonic', 'sample_stats',
+    'woebin_psi', 'stability', 'StabilityConfig', 'compute_stability',
+    'ScorecardConfig',
+    'monotonic', 'sample_stats',
     'load_creditcard', 'load_germancredit'
 ]
