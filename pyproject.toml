@@ -42,6 +42,9 @@ dev = [
 [tool.pytest.ini_options]
 # 配置集中在此文件，不新建 pytest.ini（该文件已被 .gitignore 忽略）
 testpaths = ["test"]
+# 让 pytest 优先导入当前工作树（worktree）的 src：editable 安装的 .pth 是
+# 主工作树的绝对路径，不设这项时在 worktree 里跑 pytest 会测到主树代码（假绿）。
+pythonpath = ["src"]
 # 注意：addopts 刻意不加默认 -m，避免“隐藏测试”。
 # slow 用例由使用方显式选择：pytest -m "not slow" / pytest -m "slow"
 addopts = "-ra"
