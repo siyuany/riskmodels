@@ -10,11 +10,10 @@
    浅克隆缺文件或 ``SYRISKMODELS_DATA_DIR`` 指向空目录时，依赖真实数据集的
    用例应当**明确跳过并给出原因**，而不是以 ``FileNotFoundError`` 报错
    （那会被误读为代码缺陷）。
-2. **确定性环境**：分箱结果只依赖输入数据，但为避免哈希随机化影响集合/字典
-   遍历顺序，这里要求解释器以 ``PYTHONHASHSEED=0`` 启动（CI 已显式设置）。
-   哈希种子在解释器启动时固化，无法在 conftest 中修改，因此这里**只校验不
-   修改**：未设置 ``PYTHONHASHSEED=0`` 时 ``golden`` 用例会被跳过并说明原因，
-   而不是静默地产生不可复现的快照。
+2. **确定性环境（W3 B-15 之后）**：``x_variable`` / ``woebin_ply`` 的变量顺序
+   已固定为「跟随输入列序」，不再依赖哈希种子。因此 golden 用例在任意
+   ``PYTHONHASHSEED`` 下都应通过 —— 原先「未设 ``PYTHONHASHSEED=0`` 就跳过
+   golden」的守卫已按 W3/B-15 的计划删除。CI 仍以 ``PYTHONHASHSEED=0`` 启动。
 
 测试内所有分箱/转换调用一律传 ``no_cores=1``，不使用 multiprocessing。
 """
@@ -29,9 +28,6 @@ _DATA_DIR = Path(os.environ.get('SYRISKMODELS_DATA_DIR') or (_REPO_ROOT / 'data'
 
 GERMANCREDIT_FILE = 'germancredit.csv.gz'
 CREDITCARD_FILE = 'creditcard.csv.gz'
-
-#: golden 快照要求解释器以固定哈希种子启动
-HASH_SEED_OK = os.environ.get('PYTHONHASHSEED') == '0'
 
 
 def data_file_path(name: str) -> Path:
@@ -90,16 +86,3 @@ def pytest_report_header(config) -> str:
         f'riskmodels datasets: {status} (dir={_DATA_DIR}); '
         f'PYTHONHASHSEED={os.environ.get("PYTHONHASHSEED", "<unset>")}'
     )
-
-
-def pytest_collection_modifyitems(config, items) -> None:
-    """哈希种子未固定时跳过 golden 快照用例（避免产生不可复现的基线）。"""
-    if HASH_SEED_OK:
-        return
-    skip_marker = pytest.mark.skip(
-        reason='golden 快照要求在启动时固定哈希种子：'
-               '请以 PYTHONHASHSEED=0 python -m pytest ... 运行'
-    )
-    for item in items:
-        if item.get_closest_marker('golden') is not None:
-            item.add_marker(skip_marker)

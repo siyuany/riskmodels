@@ -75,22 +75,23 @@ def test_data_with_special_values(data_with_special_values):
 
 
 def test_data_with_mixed_types(data_with_mixed_types):
-    """字符列混入数值（object 列）：钉住当前生产行为。
+    """字符列混入数值（object 列）：W3/B-16 后归一为 str，可分箱。
 
-    现状：``QuantileInitBin`` 对类别列做 ``np.unique`` 排序，str/int 混合
+    历史：``QuantileInitBin`` 对类别列做 ``np.unique`` 排序，str/int 混合
     的 object 列会抛 ``TypeError: '<' not supported between instances of
-    'str' and 'int'``。这是**已知限制**（混合类型变量未做归一化，记录于
-    W2 报告 W3 候选项），此处钉住行为防止静默变化；fixture 本身可被消费
-    （B-13 的核心诉求）即已达成。
+    'str' and 'int'``（W2 报告 W3 候选项，当时此处用 pytest.raises 钉住）。
+    W3/B-16 修复：唯一值不可排序时归一为 str（``base.py`` 发 warn），这里
+    改为断言修复后的正常结果。
     """
     df = data_with_mixed_types
     assert df['city'].dtype == object
     assert not pd.api.types.is_numeric_dtype(df['city'])
     assert int((df['city'] == -999).sum()) == 10
 
-    with pytest.raises(TypeError):
-        woebin(df, y='y', x=['city'], methods=['quantile', 'tree'],
-               bin_num_limit=4, no_cores=1)
+    bins = woebin(df, y='y', x=['city'], methods=['quantile', 'tree'],
+                  bin_num_limit=4, no_cores=1)['city']
+    assert bins['bin'].tolist() == ['-999%,%A', 'B', 'C']
+    assert int(bins['count'].sum()) == 1000
 
 
 def test_data_all_nan(data_all_nan):
