@@ -12,6 +12,34 @@
 
 以下对主要功能进行说明，详细说明请参见代码文档。
 
+## W3 功能概览（默认不翻转）
+
+当前版本 **0.3.1**。W3 新增能力（2026-12 开发线）默认全部 **opt-in**，不改变既有默认行为：
+
+| 能力 | 入口 | 默认 |
+| --- | --- | --- |
+| WOE 平滑 | `woebin(..., woe_spec=...)` | `None` → `method='none'` |
+| 验证集感知分箱 / 稳定性约束 | `woebin(..., valid=..., valid_spec=...)` | `valid=None` 不启用 |
+| stepwise 新目标 / beam | `stepwise_lr(..., objective='auc_paired')` / `search='beam'` | `legacy` / `greedy` / `beam_width=1` |
+| 跨时间稳定性监控 | `compute_stability`、`StabilityConfig`、`ScorecardConfig.stability` | `stability=None` 不启用 |
+| 评分卡管线配置 | `ScorecardConfig` + `build_scorecard(..., config=cfg)` → `ScorecardArtifacts` | 旧 21 参数调用仍可用 |
+| 规则挖掘后处理 | `rule_optimize(..., prune=True)` / `prune_rules` | `prune=False` |
+
+**W3 默认翻转（Phase 5）留待后续，本轮未做**。完整使用说明、API 签名、性能与示例见
+[docs/README.md](docs/README.md)：
+
+- [W3 功能清单](docs/w3/01-feature-list.md) — 新增/变更能力、默认开关、引入阶段、兼容性
+- [W3 快速开始](docs/w3/02-quickstart.md) — 安装、5 分钟起步
+- [W3 使用说明](docs/w3/03-usage-guide.md) — 参数、默认值、行为变化、失败路径
+- [公开 API 参考](docs/w3/04-api-reference.md) — 签名、返回值、示例
+- [性能与基线](docs/w3/05-performance.md) — bench JSON 来源与对比
+- [示例](docs/w3/06-examples.md) — 5 个可运行示例
+
+**W3 的默认行为变化（升级请先读）**：`build_scorecard` 现在返回 `ScorecardArtifacts`；
+默认**不写回**入参 df（`ScorecardConfig(mutate_input=True)` 恢复并告警）；变量被筛空
+时抛 `NoVariableSelectedError`；参数非法抛 `ScorecardConfigError`（仍是 `AssertionError`
+子类）。详见 [功能清单](docs/w3/01-feature-list.md)。
+
 ## 数据探索
 
 ### 样本分布: `syriskmodels.utils.sample_stats`
@@ -56,6 +84,9 @@ def woebin(dt,
            max_cate_num=50,
            replace_blank=np.nan,
            parallel_timeout=None,
+           woe_spec=None,
+           valid=None,
+           valid_spec=None,
            **kwargs): ...
 ```
 
@@ -66,6 +97,8 @@ def woebin(dt,
 * `max_cate_num`: 类别变量的最大类别数，超过则跳过该变量，默认 `50`
 * `replace_blank`: 空字符串替换值，默认 `np.nan`
 * `parallel_timeout`: 显式并行时的整体超时秒数，默认 `None`（不限时）；超时抛 `TimeoutError`
+* `woe_spec`: WOE 平滑配置（`WOESpec` 或 dict，默认 `None` = legacy）→ [WOE 平滑](docs/w3/03-usage-guide.md#1-woe-平滑woe_spec)
+* `valid`, `valid_spec`: 验证集感知分箱 / 稳定性约束（默认 `None` = 不启用）→ [valid gate 说明](docs/w3/03-usage-guide.md#2-验证集感知分箱与稳定性约束valid--valid_spec)
 
 该函数与`sc.woebin`函数接口基本类似，主要变更如下：
 

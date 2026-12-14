@@ -1,0 +1,686 @@
+{
+  "suite": "w3_woe_smoothing",
+  "generated_at": "2026-12-14T14:09:52+00:00",
+  "description": "W3 方法学 §3.3.8 WOE 平滑性能（修正 in_search 公式后重测）。预注册口径：每个场景 1 warmup + 5 repeats 为 1 轮，独立进程重复 3 轮（共 15 个计时样本）；主指标=15 个样本的中位数，同时列每轮中位与全部样本，不筛轮次。",
+  "plan": "docs/plans/w3-methodology.md §3.3.8",
+  "protocol": {
+    "warmup": 1,
+    "repeats_per_round": 5,
+    "rounds": 3,
+    "round_process": "3 个独立 python 进程",
+    "primary_metric": "合并 15 个计时样本的中位数",
+    "repeats_are_seconds_wall_time": true
+  },
+  "environment": {
+    "python": "3.12.13",
+    "python_implementation": "CPython",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "mp_start_method": "spawn",
+    "pandas": "3.0.6",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "statsmodels": "0.15.0",
+    "pyarrow": "25.0.1",
+    "pythonhashseed": "<unset>"
+  },
+  "no_cores": 1,
+  "budgets": [
+    {
+      "label": "germancredit_tree_ib20_smoothed",
+      "budget_seconds": 0.143,
+      "source": "§3.3.8（W2 0.136 +5%）"
+    },
+    {
+      "label": "creditcard_tree_ib100_smoothed",
+      "budget_seconds": 0.15,
+      "source": "§3.3.8（强制 NumPy 允许）"
+    },
+    {
+      "label": "creditcard_chi2_ib100_smoothed",
+      "budget_seconds": 0.14,
+      "source": "§3.3.8（强制 NumPy 允许）"
+    },
+    {
+      "label": "smoothing_off",
+      "criterion": "与 §3.3.8 列出的 W2 基线差异在 ±5% 噪声内（只看是否变慢）"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "germancredit_rows1000_vars20_quantile+tree_ib20_lim5",
+      "dataset": "germancredit",
+      "n_rows": 1000,
+      "sampling": "full",
+      "target": "creditability",
+      "n_variables": 20,
+      "variables": [
+        "status.of.existing.checking.account",
+        "duration.in.month",
+        "credit.history",
+        "purpose",
+        "credit.amount",
+        "savings.account.and.bonds",
+        "present.employment.since",
+        "installment.rate.in.percentage.of.disposable.income",
+        "personal.status.and.sex",
+        "other.debtors.or.guarantors",
+        "present.residence.since",
+        "property",
+        "age.in.years",
+        "other.installment.plans",
+        "housing",
+        "number.of.existing.credits.at.this.bank",
+        "job",
+        "number.of.people.being.liable.to.provide.maintenance.for",
+        "telephone",
+        "foreign.worker"
+      ],
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "initial_bins": 20,
+      "bin_num_limit": 5,
+      "lift": null,
+      "no_cores": 1,
+      "woe_spec": {
+        "method": "pseudo_count"
+      },
+      "timing": {
+        "samples": [
+          0.130411,
+          0.130778,
+          0.130765,
+          0.131795,
+          0.146781,
+          0.129933,
+          0.129588,
+          0.12965,
+          0.129529,
+          0.14509,
+          0.130336,
+          0.131001,
+          0.130519,
+          0.130276,
+          0.146303
+        ],
+        "median_seconds": 0.130519,
+        "round_medians": [
+          0.130778,
+          0.12965,
+          0.130519
+        ],
+        "round_samples": [
+          [
+            0.130411,
+            0.130778,
+            0.130765,
+            0.131795,
+            0.146781
+          ],
+          [
+            0.129933,
+            0.129588,
+            0.12965,
+            0.129529,
+            0.14509
+          ],
+          [
+            0.130336,
+            0.131001,
+            0.130519,
+            0.130276,
+            0.146303
+          ]
+        ],
+        "min_seconds": 0.129529,
+        "max_seconds": 0.146781,
+        "repeats": 5,
+        "rounds": 3,
+        "warmup": 1
+      },
+      "per_variable_seconds": 0.006539,
+      "n_bins": 57,
+      "n_iv_rows": 20,
+      "n_skipped": 0,
+      "skipped_statuses": [],
+      "label": "germancredit_tree_ib20_smoothed",
+      "budget_seconds": 0.143,
+      "w2_baseline_seconds": 0.136465,
+      "within_budget": true,
+      "round_medians_within_budget": 3
+    },
+    {
+      "case_id": "creditcard_rows50000_vars7_quantile+tree_ib100_lim5",
+      "dataset": "creditcard",
+      "n_rows": 50000,
+      "sampling": "head",
+      "target": "Class",
+      "n_variables": 7,
+      "variables": [
+        "Time",
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "initial_bins": 100,
+      "bin_num_limit": 5,
+      "lift": null,
+      "no_cores": 1,
+      "woe_spec": {
+        "method": "pseudo_count"
+      },
+      "timing": {
+        "samples": [
+          0.113111,
+          0.114216,
+          0.112927,
+          0.112586,
+          0.112988,
+          0.111072,
+          0.110714,
+          0.11067,
+          0.110446,
+          0.110456,
+          0.113177,
+          0.113109,
+          0.1132,
+          0.11305,
+          0.112603
+        ],
+        "median_seconds": 0.112927,
+        "round_medians": [
+          0.112988,
+          0.11067,
+          0.113109
+        ],
+        "round_samples": [
+          [
+            0.113111,
+            0.114216,
+            0.112927,
+            0.112586,
+            0.112988
+          ],
+          [
+            0.111072,
+            0.110714,
+            0.11067,
+            0.110446,
+            0.110456
+          ],
+          [
+            0.113177,
+            0.113109,
+            0.1132,
+            0.11305,
+            0.112603
+          ]
+        ],
+        "min_seconds": 0.110446,
+        "max_seconds": 0.114216,
+        "repeats": 5,
+        "rounds": 3,
+        "warmup": 1
+      },
+      "per_variable_seconds": 0.016141,
+      "n_bins": 30,
+      "n_iv_rows": 7,
+      "n_skipped": 0,
+      "skipped_statuses": [],
+      "label": "creditcard_tree_ib100_smoothed",
+      "budget_seconds": 0.15,
+      "w2_baseline_seconds": 0.110999,
+      "within_budget": true,
+      "round_medians_within_budget": 3
+    },
+    {
+      "case_id": "creditcard_rows50000_vars7_quantile+chi2_ib100_lim5",
+      "dataset": "creditcard",
+      "n_rows": 50000,
+      "sampling": "head",
+      "target": "Class",
+      "n_variables": 7,
+      "variables": [
+        "Time",
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "methods": [
+        "quantile",
+        "chi2"
+      ],
+      "initial_bins": 100,
+      "bin_num_limit": 5,
+      "lift": null,
+      "no_cores": 1,
+      "woe_spec": {
+        "method": "pseudo_count"
+      },
+      "timing": {
+        "samples": [
+          0.116283,
+          0.11574,
+          0.115795,
+          0.115826,
+          0.116025,
+          0.118128,
+          0.115828,
+          0.116035,
+          0.116071,
+          0.116747,
+          0.115859,
+          0.115225,
+          0.115493,
+          0.115038,
+          0.115512
+        ],
+        "median_seconds": 0.115828,
+        "round_medians": [
+          0.115826,
+          0.116071,
+          0.115493
+        ],
+        "round_samples": [
+          [
+            0.116283,
+            0.11574,
+            0.115795,
+            0.115826,
+            0.116025
+          ],
+          [
+            0.118128,
+            0.115828,
+            0.116035,
+            0.116071,
+            0.116747
+          ],
+          [
+            0.115859,
+            0.115225,
+            0.115493,
+            0.115038,
+            0.115512
+          ]
+        ],
+        "min_seconds": 0.115038,
+        "max_seconds": 0.118128,
+        "repeats": 5,
+        "rounds": 3,
+        "warmup": 1
+      },
+      "per_variable_seconds": 0.016547,
+      "n_bins": 31,
+      "n_iv_rows": 7,
+      "n_skipped": 0,
+      "skipped_statuses": [],
+      "label": "creditcard_chi2_ib100_smoothed",
+      "budget_seconds": 0.14,
+      "w2_baseline_seconds": 0.105013,
+      "within_budget": true,
+      "round_medians_within_budget": 3
+    }
+  ],
+  "controls_off": [
+    {
+      "case_id": "germancredit_rows1000_vars20_quantile+tree_ib20_lim5",
+      "dataset": "germancredit",
+      "n_rows": 1000,
+      "sampling": "full",
+      "target": "creditability",
+      "n_variables": 20,
+      "variables": [
+        "status.of.existing.checking.account",
+        "duration.in.month",
+        "credit.history",
+        "purpose",
+        "credit.amount",
+        "savings.account.and.bonds",
+        "present.employment.since",
+        "installment.rate.in.percentage.of.disposable.income",
+        "personal.status.and.sex",
+        "other.debtors.or.guarantors",
+        "present.residence.since",
+        "property",
+        "age.in.years",
+        "other.installment.plans",
+        "housing",
+        "number.of.existing.credits.at.this.bank",
+        "job",
+        "number.of.people.being.liable.to.provide.maintenance.for",
+        "telephone",
+        "foreign.worker"
+      ],
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "initial_bins": 20,
+      "bin_num_limit": 5,
+      "lift": null,
+      "no_cores": 1,
+      "woe_spec": null,
+      "timing": {
+        "samples": [
+          0.130601,
+          0.130672,
+          0.130375,
+          0.129844,
+          0.151305,
+          0.130861,
+          0.13119,
+          0.1311,
+          0.133891,
+          0.150445,
+          0.135401,
+          0.131167,
+          0.131253,
+          0.131892,
+          0.147944
+        ],
+        "median_seconds": 0.13119,
+        "round_medians": [
+          0.130601,
+          0.13119,
+          0.131892
+        ],
+        "round_samples": [
+          [
+            0.130601,
+            0.130672,
+            0.130375,
+            0.129844,
+            0.151305
+          ],
+          [
+            0.130861,
+            0.13119,
+            0.1311,
+            0.133891,
+            0.150445
+          ],
+          [
+            0.135401,
+            0.131167,
+            0.131253,
+            0.131892,
+            0.147944
+          ]
+        ],
+        "min_seconds": 0.129844,
+        "max_seconds": 0.151305,
+        "repeats": 5,
+        "rounds": 3,
+        "warmup": 1
+      },
+      "per_variable_seconds": 0.00653,
+      "n_bins": 58,
+      "n_iv_rows": 20,
+      "n_skipped": 0,
+      "skipped_statuses": [],
+      "label": "germancredit_tree_ib20_off",
+      "budget_seconds": null,
+      "w2_baseline_seconds": 0.136465
+    },
+    {
+      "case_id": "creditcard_rows50000_vars7_quantile+tree_ib100_lim5",
+      "dataset": "creditcard",
+      "n_rows": 50000,
+      "sampling": "head",
+      "target": "Class",
+      "n_variables": 7,
+      "variables": [
+        "Time",
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "initial_bins": 100,
+      "bin_num_limit": 5,
+      "lift": null,
+      "no_cores": 1,
+      "woe_spec": null,
+      "timing": {
+        "samples": [
+          0.099768,
+          0.09942,
+          0.100097,
+          0.099389,
+          0.099389,
+          0.102554,
+          0.10321,
+          0.102687,
+          0.101462,
+          0.101927,
+          0.101842,
+          0.113574,
+          0.150389,
+          0.107826,
+          0.100743
+        ],
+        "median_seconds": 0.101842,
+        "round_medians": [
+          0.09942,
+          0.102554,
+          0.107826
+        ],
+        "round_samples": [
+          [
+            0.099768,
+            0.09942,
+            0.100097,
+            0.099389,
+            0.099389
+          ],
+          [
+            0.102554,
+            0.10321,
+            0.102687,
+            0.101462,
+            0.101927
+          ],
+          [
+            0.101842,
+            0.113574,
+            0.150389,
+            0.107826,
+            0.100743
+          ]
+        ],
+        "min_seconds": 0.099389,
+        "max_seconds": 0.150389,
+        "repeats": 5,
+        "rounds": 3,
+        "warmup": 1
+      },
+      "per_variable_seconds": 0.014203,
+      "n_bins": 29,
+      "n_iv_rows": 7,
+      "n_skipped": 0,
+      "skipped_statuses": [],
+      "label": "creditcard_tree_ib100_off",
+      "budget_seconds": null,
+      "w2_baseline_seconds": 0.110999
+    },
+    {
+      "case_id": "creditcard_rows50000_vars7_quantile+chi2_ib100_lim5",
+      "dataset": "creditcard",
+      "n_rows": 50000,
+      "sampling": "head",
+      "target": "Class",
+      "n_variables": 7,
+      "variables": [
+        "Time",
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "methods": [
+        "quantile",
+        "chi2"
+      ],
+      "initial_bins": 100,
+      "bin_num_limit": 5,
+      "lift": null,
+      "no_cores": 1,
+      "woe_spec": null,
+      "timing": {
+        "samples": [
+          0.100259,
+          0.099836,
+          0.099571,
+          0.099524,
+          0.099532,
+          0.101562,
+          0.099693,
+          0.099929,
+          0.099773,
+          0.099942,
+          0.104595,
+          0.101967,
+          0.104041,
+          0.101854,
+          0.101952
+        ],
+        "median_seconds": 0.099942,
+        "round_medians": [
+          0.099571,
+          0.099929,
+          0.101967
+        ],
+        "round_samples": [
+          [
+            0.100259,
+            0.099836,
+            0.099571,
+            0.099524,
+            0.099532
+          ],
+          [
+            0.101562,
+            0.099693,
+            0.099929,
+            0.099773,
+            0.099942
+          ],
+          [
+            0.104595,
+            0.101967,
+            0.104041,
+            0.101854,
+            0.101952
+          ]
+        ],
+        "min_seconds": 0.099524,
+        "max_seconds": 0.104595,
+        "repeats": 5,
+        "rounds": 3,
+        "warmup": 1
+      },
+      "per_variable_seconds": 0.014224,
+      "n_bins": 31,
+      "n_iv_rows": 7,
+      "n_skipped": 0,
+      "skipped_statuses": [],
+      "label": "creditcard_chi2_ib100_off",
+      "budget_seconds": null,
+      "w2_baseline_seconds": 0.105013
+    }
+  ],
+  "summary": {
+    "germancredit_tree_ib20_smoothed": {
+      "median_seconds": 0.130519,
+      "round_medians": [
+        0.130778,
+        0.12965,
+        0.130519
+      ],
+      "budget_seconds": 0.143,
+      "within_budget": true,
+      "round_medians_within_budget": 3
+    },
+    "creditcard_tree_ib100_smoothed": {
+      "median_seconds": 0.112927,
+      "round_medians": [
+        0.112988,
+        0.11067,
+        0.113109
+      ],
+      "budget_seconds": 0.15,
+      "within_budget": true,
+      "round_medians_within_budget": 3
+    },
+    "creditcard_chi2_ib100_smoothed": {
+      "median_seconds": 0.115828,
+      "round_medians": [
+        0.115826,
+        0.116071,
+        0.115493
+      ],
+      "budget_seconds": 0.14,
+      "within_budget": true,
+      "round_medians_within_budget": 3
+    },
+    "off_germancredit_tree_ib20_off": {
+      "median_seconds": 0.13119,
+      "round_medians": [
+        0.130601,
+        0.13119,
+        0.131892
+      ],
+      "w2_baseline_seconds": 0.136465,
+      "delta_vs_w2_baseline_pct": -3.87,
+      "slower_than_baseline": false
+    },
+    "off_creditcard_tree_ib100_off": {
+      "median_seconds": 0.101842,
+      "round_medians": [
+        0.09942,
+        0.102554,
+        0.107826
+      ],
+      "w2_baseline_seconds": 0.110999,
+      "delta_vs_w2_baseline_pct": -8.25,
+      "slower_than_baseline": false
+    },
+    "off_creditcard_chi2_ib100_off": {
+      "median_seconds": 0.099942,
+      "round_medians": [
+        0.099571,
+        0.099929,
+        0.101967
+      ],
+      "w2_baseline_seconds": 0.105013,
+      "delta_vs_w2_baseline_pct": -4.83,
+      "slower_than_baseline": false
+    },
+    "off_note": "关闭路径三场景中位 0.13119 / 0.10184 / 0.09994；对 W2 基线 −3.9% / −8.3% / −4.8%，均为更快方向（本轮负载低于 W2 测点），无回归。"
+  },
+  "note": "上一版（已撤回）把 repeats=7 单轮当 primary 属事后挑选，且 in_search 公式修复后性能数字作废；本文件是本轮预注册口径的唯一交付。"
+}
