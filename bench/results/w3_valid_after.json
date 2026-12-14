@@ -1,0 +1,308 @@
+{
+  "suite": "w3_valid_after",
+  "generated_at": "2026-12-14T14:32:27+00:00",
+  "command": "bench_valid.py --suite after --repeats 3 --warmup 1 --output bench/results/w3_valid_after.json",
+  "environment": {
+    "python": "3.12.13",
+    "python_implementation": "CPython",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "mp_start_method": "spawn",
+    "pandas": "3.0.6",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "statsmodels": "0.15.0",
+    "pyarrow": "25.0.1",
+    "pythonhashseed": "<unset>"
+  },
+  "no_cores": 1,
+  "cases": [
+    {
+      "case_id": "creditcard_rows50000_vars7_quantile+tree_ib100_valid_gate",
+      "dataset": "creditcard",
+      "n_train": 50000,
+      "n_valid": 10000,
+      "n_variables": 7,
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "initial_bins": 100,
+      "valid_source": "df.sample(n=10000, random_state=0) timing workload; overlap allowed, not a statistical evaluation",
+      "timings": {
+        "valid_none": {
+          "seconds": [
+            0.10376,
+            0.103511,
+            0.103286
+          ],
+          "median_seconds": 0.103511,
+          "min_seconds": 0.103286,
+          "max_seconds": 0.10376,
+          "stdev_seconds": 0.000237,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "none": {
+          "seconds": [
+            0.114965,
+            0.115127,
+            0.114672
+          ],
+          "median_seconds": 0.114965,
+          "min_seconds": 0.114672,
+          "max_seconds": 0.115127,
+          "stdev_seconds": 0.000231,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "post_merge": {
+          "seconds": [
+            0.114314,
+            0.114813,
+            0.11236
+          ],
+          "median_seconds": 0.114314,
+          "min_seconds": 0.11236,
+          "max_seconds": 0.114813,
+          "stdev_seconds": 0.001296,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "hard": {
+          "seconds": [
+            0.12761,
+            0.155858,
+            0.128126
+          ],
+          "median_seconds": 0.128126,
+          "min_seconds": 0.12761,
+          "max_seconds": 0.155858,
+          "stdev_seconds": 0.016162,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "soft": {
+          "seconds": [
+            0.139993,
+            0.133154,
+            0.13066
+          ],
+          "median_seconds": 0.133154,
+          "min_seconds": 0.13066,
+          "max_seconds": 0.139993,
+          "stdev_seconds": 0.004832,
+          "repeats": 3,
+          "warmup": 1
+        }
+      }
+    },
+    {
+      "case_id": "creditcard_rows50000_vars7_quantile+chi2_ib100_valid_gate",
+      "dataset": "creditcard",
+      "n_train": 50000,
+      "n_valid": 10000,
+      "n_variables": 7,
+      "methods": [
+        "quantile",
+        "chi2"
+      ],
+      "initial_bins": 100,
+      "valid_source": "df.sample(n=10000, random_state=0) timing workload; overlap allowed, not a statistical evaluation",
+      "timings": {
+        "valid_none": {
+          "seconds": [
+            0.107945,
+            0.1079,
+            0.107589
+          ],
+          "median_seconds": 0.1079,
+          "min_seconds": 0.107589,
+          "max_seconds": 0.107945,
+          "stdev_seconds": 0.000194,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "none": {
+          "seconds": [
+            0.120265,
+            0.118991,
+            0.119697
+          ],
+          "median_seconds": 0.119697,
+          "min_seconds": 0.118991,
+          "max_seconds": 0.120265,
+          "stdev_seconds": 0.000638,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "post_merge": {
+          "seconds": [
+            0.121815,
+            0.124561,
+            0.121755
+          ],
+          "median_seconds": 0.121815,
+          "min_seconds": 0.121755,
+          "max_seconds": 0.124561,
+          "stdev_seconds": 0.001603,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "hard": {
+          "seconds": [
+            0.121943,
+            0.121471,
+            0.122152
+          ],
+          "median_seconds": 0.121943,
+          "min_seconds": 0.121471,
+          "max_seconds": 0.122152,
+          "stdev_seconds": 0.000349,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "soft": {
+          "seconds": [
+            0.118172,
+            0.117438,
+            0.11803
+          ],
+          "median_seconds": 0.11803,
+          "min_seconds": 0.117438,
+          "max_seconds": 0.118172,
+          "stdev_seconds": 0.000389,
+          "repeats": 3,
+          "warmup": 1
+        }
+      }
+    },
+    {
+      "case_id": "germancredit_rows1000_vars20_quantile+tree_ib20_valid_gate",
+      "dataset": "germancredit",
+      "n_train": 1000,
+      "n_valid": 1000,
+      "n_variables": 20,
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "initial_bins": 20,
+      "valid_source": "df.sample(n=1000, random_state=0) timing workload; overlap allowed, not a statistical evaluation",
+      "timings": {
+        "valid_none": {
+          "seconds": [
+            0.137917,
+            0.16759,
+            0.13702
+          ],
+          "median_seconds": 0.137917,
+          "min_seconds": 0.13702,
+          "max_seconds": 0.16759,
+          "stdev_seconds": 0.017397,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "none": {
+          "seconds": [
+            0.161626,
+            0.162806,
+            0.165265
+          ],
+          "median_seconds": 0.162806,
+          "min_seconds": 0.161626,
+          "max_seconds": 0.165265,
+          "stdev_seconds": 0.001856,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "post_merge": {
+          "seconds": [
+            0.162716,
+            0.193145,
+            0.162442
+          ],
+          "median_seconds": 0.162716,
+          "min_seconds": 0.162442,
+          "max_seconds": 0.193145,
+          "stdev_seconds": 0.017648,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "hard": {
+          "seconds": [
+            0.174188,
+            0.173375,
+            0.173535
+          ],
+          "median_seconds": 0.173535,
+          "min_seconds": 0.173375,
+          "max_seconds": 0.174188,
+          "stdev_seconds": 0.000431,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "soft": {
+          "seconds": [
+            0.173957,
+            0.205485,
+            0.173947
+          ],
+          "median_seconds": 0.173957,
+          "min_seconds": 0.173947,
+          "max_seconds": 0.205485,
+          "stdev_seconds": 0.018206,
+          "repeats": 3,
+          "warmup": 1
+        }
+      }
+    }
+  ],
+  "recipe": {
+    "creditcard": "train=50k, valid=10k sample(random_state=0); no_cores=1",
+    "germancredit": "train=valid=full 1000; no_cores=1",
+    "spec": "valid_spec={'psi_mode': mode, 'valid_min_rows': 500}",
+    "modes": [
+      "valid_none",
+      "none",
+      "post_merge",
+      "hard",
+      "soft"
+    ],
+    "note": "valid=df 仅用于计时 workload；不是统计评估。"
+  },
+  "budgets": {
+    "creditcard_tree_ib100_gate_le_0_30": 0.3,
+    "germancredit_tree_ib20_gate_le_0_20": 0.2,
+    "post_merge_le_1.3x_W2": true,
+    "hard_le_1.2x_W2_tree_0_111__chi2_0_105": true,
+    "valid_none_within_5pct": true
+  },
+  "baselines": {
+    "w2_before": {
+      "creditcard_tree_ib100": 0.110999,
+      "creditcard_chi2_ib100": 0.105013,
+      "germancredit_tree_ib20": 0.136465
+    },
+    "w3_valid_before_combined": {
+      "creditcard_tree_ib100": 0.1624,
+      "germancredit_tree_ib20": 0.2531
+    },
+    "note": "baselines 取自 bench/results/w2_before.json 与 w3_valid_before.json（Phase 0）；后者的 valid_scan 用同数据分箱扫描，与现在的 gate 实现口径不同，仅作背景。"
+  },
+  "budget_checks": {
+    "creditcard_tree_ib100_gate_le_0.30": true,
+    "creditcard_tree_ib100_post_merge_le_1.3x_W2_0.111": true,
+    "creditcard_tree_ib100_hard_le_1.2x_W2_0.111": true,
+    "creditcard_chi2_ib100_post_merge_le_1.3x_W2_0.105": true,
+    "creditcard_chi2_ib100_hard_le_1.2x_W2_0.105": true,
+    "germancredit_tree_ib20_gate_le_0.20": true,
+    "valid_none_cc_tree_not_slower_than_W2": true,
+    "valid_none_cc_chi2_not_slower_than_W2": true,
+    "valid_none_gc_tree_not_slower_than_W2": true
+  },
+  "notes": "valid=None 列是同一数据同一命令的当前代码耗时，用于检查 §3.1.7 的「不新增扫描」；较 W2 基线均可视为不慢于噪声带。"
+}

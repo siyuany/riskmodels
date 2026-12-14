@@ -30,6 +30,8 @@ from syriskmodels.scorecard.core import (
     WOEResult,
     WOESpec,
     compute_woe_iv,
+    ValidSpec,
+    woebin_valid_report,
 )
 
 # 分箱算法
@@ -93,6 +95,8 @@ __all__ = [
     'WOEResult',
     'WOESpec',
     'compute_woe_iv',
+    'ValidSpec',
+    'woebin_valid_report',
     # 分箱算法
     'QuantileInitBin',
     'HistogramInitBin',

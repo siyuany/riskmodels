@@ -186,6 +186,31 @@ def kahan_suffix_sums_batched(
 # Tree 内核
 # --------------------------------------------------------------------------- #
 
+def _batch_psi_rows(base_counts, cmp_counts, epsilon: float = 1e-3):
+    """候选分区的逐行 PSI，与 ``evaluate.psi`` 的预处理逐位一致。
+
+    ``evaluate.psi`` 对每行先 NaN→0、归一化；若任一项为 0，则整体加
+    ``epsilon=1e-3`` 后再归一化，最后 sum((p-q)*log(p/q))。本函数在矩阵上
+    做同一组运算（只用于硬/软约束的候选批量筛选；最终报告仍调用
+    ``evaluate.psi``）。
+    """
+    p = np.asarray(base_counts, dtype='float64').copy()
+    q = np.asarray(cmp_counts, dtype='float64').copy()
+    ps = p.sum(axis=1)
+    qs = q.sum(axis=1)
+    p = p / ps[:, None]
+    q = q / qs[:, None]
+    # evaluate.psi 对两侧各自独立预处理：哪一侧有 0，就对哪一侧整体加 epsilon。
+    for arr in (p, q):
+        zero = (arr == 0).any(axis=1)
+        if zero.any():
+            z = arr[zero] + epsilon
+            arr[zero] = z / z.sum(axis=1)[:, None]
+    with np.errstate(divide='ignore', invalid='ignore'):
+        val = (p - q) * np.log(p / q)
+    return val.sum(axis=1)
+
+
 def tree_cut_search(
     good: np.ndarray,
     bad: np.ndarray,
@@ -195,6 +220,11 @@ def tree_cut_search(
     min_iv_inc: float,
     count_distr_limit: float,
     ensure_monotonic: bool,
+    valid_good: np.ndarray = None,
+    valid_bad: np.ndarray = None,
+    psi_limit: float = None,
+    psi_soft: float = None,
+    psi_lambda: float = 0.0,
 ) -> np.ndarray:
     """TreeOptimBin 贪心切分搜索的 NumPy 精确等价实现。
 
@@ -220,6 +250,13 @@ def tree_cut_search(
         epsilon: IV 计算的 0 计数替换值（legacy ``self.epsilon``）
         bin_num_limit/min_iv_inc/count_distr_limit/ensure_monotonic:
             与 ``TreeOptimBin`` 同名参数一致
+        valid_good/valid_bad: 可选，验证集按初始粗分箱的 good/bad 计数
+            （与 good/bad 等长）。None 时完全走旧路径（逐位不变）。
+        psi_limit: ``psi_mode='hard'`` 的候选约束上限：候选分区 PSI >
+            psi_limit 的切分不进入 IV 择优。
+        psi_soft/psi_lambda: ``psi_mode='soft'`` 的软惩罚
+            ``J = IV - psi_lambda * max(0, PSI - psi_soft)``；为 0/None
+            时退回纯 IV 目标。
 
     返回:
         seg_bounds: int64 数组 [0, b1, ..., k]
@@ -234,6 +271,23 @@ def tree_cut_search(
     if k > 0:
         np.cumsum(good, out=pre_g[1:])
         np.cumsum(bad, out=pre_b[1:])
+
+    use_psi = (valid_good is not None and valid_bad is not None and
+               (psi_limit is not None or float(psi_lambda or 0.0) > 0.0))
+    if use_psi:
+        vg_all = np.asarray(valid_good, dtype='float64')
+        vb_all = np.asarray(valid_bad, dtype='float64')
+        if vg_all.shape != good.shape or vb_all.shape != bad.shape:
+            raise ValueError('valid_good/valid_bad 必须与 good/bad 等长')
+        if vg_all.sum() + vb_all.sum() <= 0:
+            use_psi = False
+        else:
+            pre_vg = np.zeros(k + 1, dtype='float64')
+            pre_vb = np.zeros(k + 1, dtype='float64')
+            if k > 0:
+                np.cumsum(vg_all, out=pre_vg[1:])
+                np.cumsum(vb_all, out=pre_vb[1:])
+    use_soft = use_psi and float(psi_lambda or 0.0) > 0.0 and psi_soft is not None
 
     bounds: List[int] = [0, k]
     cp = np.zeros(k, dtype=bool)
@@ -302,9 +356,38 @@ def tree_cut_search(
         with np.errstate(divide='ignore', invalid='ignore'):
             iv_c = ((gd - bd) * np.log(gd / bd)).sum(axis=1)
 
+        psi_c = None
+        if use_psi:
+            # 候选分区 PSI：训练段总数（原始计数，不做 epsilon 替换）
+            # 与验证段总数（同一 src 映射）按 evaluate.psi 的预处理计算。
+            Tc = (seg_g + seg_b)[src].astype('float64')
+            Tc[rows, seg_of] = (gL + bL).astype('float64')
+            Tc[rows, seg_of + 1] = (gR + bR).astype('float64')
+            vseg_g = pre_vg[bounds_arr[1:]] - pre_vg[bounds_arr[:-1]]
+            vseg_b = pre_vb[bounds_arr[1:]] - pre_vb[bounds_arr[:-1]]
+            vgL = pre_vg[cand + 1] - pre_vg[s_of]
+            vbL = pre_vb[cand + 1] - pre_vb[s_of]
+            vgR = vseg_g[seg_of] - vgL
+            vbR = vseg_b[seg_of] - vbL
+            vG = vseg_g[src].astype('float64')
+            vB = vseg_b[src].astype('float64')
+            vG[rows, seg_of] = vgL.astype('float64')
+            vG[rows, seg_of + 1] = vgR.astype('float64')
+            vB[rows, seg_of] = vbL.astype('float64')
+            vB[rows, seg_of + 1] = vbR.astype('float64')
+            psi_c = _batch_psi_rows(Tc, vG + vB)
+
         # ---- 接受条件（算式与运算次序同 legacy）----
-        rel_inc = ((iv_c - last_iv) + 1e-8) / (last_iv + 1e-8)
+        if use_soft:
+            score = iv_c - float(psi_lambda) * np.maximum(
+                0.0, psi_c - float(psi_soft))
+            rel_inc = ((score - last_iv) + 1e-8) / (np.abs(last_iv) + 1e-8)
+        else:
+            score = iv_c
+            rel_inc = ((iv_c - last_iv) + 1e-8) / (last_iv + 1e-8)
         eligible = distr_ok & (rel_inc > min_iv_inc)
+        if use_psi and psi_limit is not None:
+            eligible = eligible & (psi_c <= float(psi_limit))
 
         if ensure_monotonic and eligible.any():
             seg_cnt = seg_g + seg_b
@@ -324,10 +407,10 @@ def tree_cut_search(
         if not eligible.any():
             break
 
-        masked = np.where(eligible, iv_c, -np.inf)
+        masked = np.where(eligible, score, -np.inf)
         best = int(np.argmax(masked))   # 并列取最小候选索引（cand 升序）
         best_idx = int(cand[best])
-        last_iv = float(iv_c[best])
+        last_iv = float(score[best])
 
         pos = int(np.searchsorted(bounds_arr, best_idx, side='right'))
         bounds.insert(pos, best_idx + 1)
