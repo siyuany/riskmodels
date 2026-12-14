@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 
 from syriskmodels.models import stepwise_lr
+from syriskmodels.scorecard import WOESpec, woebin
 
 
 EXPECTED_PARAMS = [
@@ -96,3 +97,79 @@ def test_legacy_logistic_cv_helper_api_not_removed():
     from syriskmodels.models import LogisticRegressionCV
     sig = inspect.signature(LogisticRegressionCV.fit_and_eval)
     assert list(sig.parameters) == ['self', 'X', 'y']
+
+
+# --------------------------------------------------------------------------- #
+# W3 Phase 1.4–1.5 / 2：woebin 的 woe_spec 只追加在末尾
+# --------------------------------------------------------------------------- #
+
+#: W3 之前（0.3.1）的 woebin 参数顺序（冻结；新参数只能接在它后面）
+LEGACY_WOEBIN_PARAMS = [
+    'dt', 'y', 'x', 'var_skip', 'breaks_list', 'special_values', 'positive',
+    'no_cores', 'methods', 'max_cate_num', 'replace_blank', 'parallel_timeout',
+]
+
+
+def test_woebin_signature_append_only():
+    """woe_spec 只在 parallel_timeout 之后追加；旧参数顺序逐项不变。"""
+    sig = inspect.signature(woebin)
+    names = list(sig.parameters)
+    assert names[:len(LEGACY_WOEBIN_PARAMS)] == LEGACY_WOEBIN_PARAMS
+    assert names[len(LEGACY_WOEBIN_PARAMS)] == 'woe_spec'
+    assert names[-1] == 'kwargs'
+    assert sig.parameters['woe_spec'].default is None
+    assert sig.parameters['woe_spec'].kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
+
+
+def test_woe_spec_accepts_dict_woespec_and_rejects_garbage():
+    frame = _frame()
+    out = woebin(frame, y='target', x=['a', 'b'], methods=['quantile'],
+                 no_cores=1, woe_spec={'method': 'none'})
+    assert isinstance(out['a'], pd.DataFrame)
+    out = woebin(frame, y='target', x=['a'], methods=['quantile'],
+                 no_cores=1, woe_spec=WOESpec(method='none'))
+    assert isinstance(out['a'], pd.DataFrame)
+    with pytest.raises(ValueError):
+        woebin(frame, y='target', x=['a'], methods=['quantile'], no_cores=1,
+               woe_spec={'method': 'bogus'})
+    with pytest.raises(ValueError):
+        woebin(frame, y='target', x=['a'], methods=['quantile'], no_cores=1,
+               woe_spec=[1, 2])
+
+
+def test_woe_spec_pickle_round_trip_for_binners_and_tables():
+    from syriskmodels.scorecard.core.counts import BinCountTable
+    from syriskmodels.scorecard.core.factory import WOEBinFactory
+
+    spec = WOESpec(method='pseudo_count', strength=2.0, cap=1.5,
+                   in_search=False, min_bin_count=30, drop_empty_bins=True)
+    assert pickle.loads(pickle.dumps(spec)) == spec
+    binner = WOEBinFactory.build(
+        ['quantile', 'tree'], woe_spec=spec)
+    restored = pickle.loads(pickle.dumps(binner))
+    assert restored.woe_spec == spec
+    assert restored.bins[1].woe_spec == spec
+    assert restored.bins[1].engine == 'numpy'
+    table = BinCountTable(
+        'v', np.array(['a', 'b'], dtype=object),
+        np.array([1, 2]), np.array([3, 4]), is_numeric=False,
+        woe_spec=spec)
+    restored_table = pickle.loads(pickle.dumps(table))
+    assert restored_table.woe_spec == spec
+    np.testing.assert_array_equal(restored_table.woe, table.woe)
+
+
+def test_old_bin_count_table_pickle_without_woe_spec_defaults_to_none():
+    """旧 pickle 的 state 没有 woe_spec 字段 → 按 legacy（none）处理。"""
+    from syriskmodels.scorecard.core.counts import BinCountTable
+
+    good = np.array([1, 2], dtype='int64')
+    bad = np.array([3, 4], dtype='int64')
+    table = BinCountTable('v', np.array(['a', 'b'], dtype=object),
+                          good, bad, is_numeric=False)
+    state = dict(table.__dict__)
+    state.pop('woe_spec', None)
+    old = BinCountTable.__new__(BinCountTable)
+    old.__setstate__(state)
+    assert old.woe_spec == WOESpec()
+    np.testing.assert_array_equal(old.woe, table.woe)

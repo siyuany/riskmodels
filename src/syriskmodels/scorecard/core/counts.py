@@ -27,6 +27,9 @@ from typing import Any, Optional
 import numpy as np
 import pandas as pd
 
+from syriskmodels.scorecard.core.valid import WOESpec
+from syriskmodels.scorecard.core.woe import compute_woe_iv
+
 
 @dataclass(frozen=True, eq=False)
 class BinCountTable:
@@ -41,6 +44,8 @@ class BinCountTable:
         is_numeric: 变量是否为数值型（决定 breaks 提取与折叠语义）
         epsilon: WOE/IV 计算中替换 0 计数的值（与 ``WOEBin.epsilon`` 一致，
             默认 0.5）
+        woe_spec: WOE 平滑配置（``WOESpec``；默认 ``None`` 等价于
+            ``WOESpec(method='none')``，与 0.3.1 逐位一致）。
     """
 
     variable: str
@@ -57,6 +62,9 @@ class BinCountTable:
     #: "无合并段"时类别型 breaks Series 的 dtype（category）与下游
     #: ``set_categories`` 采用的顺序（W2 Phase 3/6 差分发现）。
     categories: Optional[Any] = None
+    #: WOE 平滑配置（W3 方法学 §3.3.5）。只在构造新表时携带；
+    #: ``None`` 与 WOESpec() 都是 legacy（method='none'）。
+    woe_spec: Optional[Any] = None
 
     def __post_init__(self):
         good = np.asarray(self.good)
@@ -70,6 +78,18 @@ class BinCountTable:
         object.__setattr__(self, 'good', good.astype('int64', copy=False))
         object.__setattr__(self, 'bad', bad.astype('int64', copy=False))
         object.__setattr__(self, 'bin_chr', bin_chr)
+        spec = self.woe_spec
+        if spec is None:
+            spec = WOESpec()
+        elif not isinstance(spec, WOESpec):
+            spec = WOESpec.parse(spec)
+        object.__setattr__(self, 'woe_spec', spec)
+
+    def __setstate__(self, state):
+        # 旧 pickle 没有 woe_spec 字段 → 按 legacy 处理（§4 兼容性表）。
+        if 'woe_spec' not in state:
+            state['woe_spec'] = WOESpec()
+        self.__dict__.update(state)
 
     # ------------------------------------------------------------------ #
     # 只读派生属性
@@ -103,22 +123,18 @@ class BinCountTable:
 
     @property
     def woe(self) -> np.ndarray:
-        """各分箱 WOE（epsilon 替换 0 计数后 log(good_dist/bad_dist)）。
+        """各分箱 WOE（统一走 ``woe.compute_woe_iv``）。
 
-        与 ``WOEBin.binning_format`` 的 woe 列公式一致。
+        ``method='none'`` 时是 epsilon 替换 0 计数后的
+        ``log(good_dist/bad_dist)``；``pseudo_count`` 时为平滑后的 WOE。
+        与 ``WOEBin.binning_format`` 的 woe 列同源（T3.7）。
         """
-        good, bad = self._sub0()
-        good_distr = good / good.sum()
-        bad_distr = bad / bad.sum()
-        return np.log(good_distr / bad_distr)
+        return self._woe_result().woe
 
     @property
     def bin_iv(self) -> np.ndarray:
-        """各分箱 IV 分量（(good_dist - bad_dist) * woe）。"""
-        good, bad = self._sub0()
-        good_distr = good / good.sum()
-        bad_distr = bad / bad.sum()
-        return (good_distr - bad_distr) * np.log(good_distr / bad_distr)
+        """各分箱 IV 分量（统一走 ``woe.compute_woe_iv``）。"""
+        return self._woe_result().bin_iv
 
     @property
     def total_iv(self) -> float:
@@ -127,14 +143,14 @@ class BinCountTable:
         与 ``TreeOptimBin.iv(good, bad)`` / ``binning_format`` 的
         ``total_iv`` 数值一致（相同行序、相同求和顺序）。
         """
-        return float(self.bin_iv.sum())
+        return float(self._woe_result().total_iv)
 
-    def _sub0(self):
-        """0 计数以 epsilon 替换（legacy ``binning_format.sub0`` 语义）。"""
-        eps = self.epsilon
-        good = np.where(self.good == 0, eps, self.good).astype('float64')
-        bad = np.where(self.bad == 0, eps, self.bad).astype('float64')
-        return good, bad
+    def _woe_result(self):
+        """统一的 WOE/IV 计算（与 ``binning_format`` / ``compute_woe_iv`` 同源）。"""
+        spec = getattr(self, 'woe_spec', None) or WOESpec()
+        return compute_woe_iv(
+            self.good, self.bad, epsilon=self.epsilon,
+            method=spec.method, strength=spec.strength, cap=spec.cap)
 
     # ------------------------------------------------------------------ #
     # 构造 / 转换
@@ -146,6 +162,7 @@ class BinCountTable:
         binning: pd.DataFrame,
         is_numeric: bool,
         epsilon: float = 0.5,
+        woe_spec: Optional[Any] = None,
     ) -> 'BinCountTable':
         """从 legacy ``initial_binning`` / ``binning`` 输出 DataFrame 构造。
 
@@ -154,6 +171,7 @@ class BinCountTable:
                 DataFrame（行序即最终行序，本方法不排序）
             is_numeric: 变量是否数值型
             epsilon: WOE/IV 的 0 计数替换值
+            woe_spec: 可选的 ``WOESpec`` / dict（默认 legacy）
         """
         variable = str(binning['variable'].iloc[0]) if len(binning) else ''
         bin_chr_col = binning['bin_chr']
@@ -170,6 +188,7 @@ class BinCountTable:
             is_numeric=bool(is_numeric),
             epsilon=float(epsilon),
             categories=categories,
+            woe_spec=woe_spec,
         )
 
     def to_binning_df(self) -> pd.DataFrame:

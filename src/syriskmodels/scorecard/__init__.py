@@ -26,7 +26,10 @@ from syriskmodels.scorecard.core import (
     OptimBinMixin,
     ComposedWOEBin,
     BinCountTable,
-    WOEBinFactory
+    WOEBinFactory,
+    WOEResult,
+    WOESpec,
+    compute_woe_iv,
 )
 
 # 分箱算法
@@ -87,6 +90,9 @@ __all__ = [
     'ComposedWOEBin',
     'BinCountTable',
     'WOEBinFactory',
+    'WOEResult',
+    'WOESpec',
+    'compute_woe_iv',
     # 分箱算法
     'QuantileInitBin',
     'HistogramInitBin',
