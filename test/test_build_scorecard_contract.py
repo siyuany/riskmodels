@@ -1,5 +1,5 @@
 # -*- encoding: utf-8 -*-
-"""W3 架构 Phase 0–4 契约测试（T-1..T-9）。
+"""W3 架构 Phase 0–4 契约测试（T-1..T-9）+ Phase 6 的 T-16。
 
 Phase 0 基线（此前的 build_scorecard 实测）：7 个 sheet 名、``perf`` 列名、
 ``psi_df`` 列名、``pic/*.png`` 数量。基线是普通常量，不做 golden 快照。
@@ -403,3 +403,41 @@ def test_run_swap_skips_missing_compare_column(tmp_path, monkeypatch, caplog):
     assert any('no_such_col' in r.getMessage() for r in caplog.records)
     wb = openpyxl.load_workbook(tmp_path / 'sc.xlsx', read_only=True)
     assert 'Swap分析' not in wb.sheetnames
+
+
+def test_default_path_writes_no_extra_files(tmp_path, monkeypatch):
+    """T-16：stability=None 的默认路径只写 Excel + pic/，不产生 dist/ 等额外文件。"""
+    monkeypatch.chdir(tmp_path)
+    art = build_scorecard(_make_df(), **_run_kwargs(tmp_path))
+    assert art.stability is None
+    assert {p.name for p in tmp_path.iterdir()} == {'sc.xlsx', 'pic'}
+    assert not (tmp_path / 'dist').exists()
+
+
+def test_stability_s15_computes_report_and_writes_monitor(tmp_path, monkeypatch):
+    """S15：stability 非 None → compute_stability → artifacts.stability + monitor.json。"""
+    import json as _json
+
+    from syriskmodels.stability import StabilityConfig, StabilityReport
+
+    monkeypatch.chdir(tmp_path)
+    stab = StabilityConfig(time_col='Time', n_periods=2, min_period_size=50)
+    cfg = _valid_config(
+        output_excel_file=str(tmp_path / 'st.xlsx'), cv=2,
+        binning_kwargs={'no_cores': 1}, plot_dir=None, stability=stab,
+        monitor_output_dir=str(tmp_path / 'monitor_out'),
+    )
+    art = build_scorecard(_make_df(), None, None, None, None, None, config=cfg)
+
+    assert isinstance(art.stability, StabilityReport)
+    assert len(art.stability.summary) == 2
+    assert {'period', 'n', 'psi_score', 'level'} <= set(art.stability.summary.columns)
+    # StabilityConfig.target_col 的默认值（'target'）来自 ScorecardConfig.target
+    assert art.stability.config.target_col == 'Class'
+
+    files = list((tmp_path / 'monitor_out' / 'stability').glob('*/monitor.json'))
+    assert len(files) == 1
+    payload = _json.loads(files[0].read_text(encoding='utf-8'))
+    assert payload['suite'] == 'stability'
+    assert len(payload['summary']) == len(art.stability.summary)
+    assert not (tmp_path / 'dist').exists()

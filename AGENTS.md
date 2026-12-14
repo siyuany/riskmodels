@@ -146,9 +146,15 @@ src/syriskmodels/           # 包源码
 ├── evaluate.py             # KS、gains_table、model_eval
 ├── datasets.py             # 内置数据集加载（load_creditcard / load_germancredit）
 ├── rule.py                 # 规则挖掘（RIPPER 等）
-├── contrib/                # build_scorecard、var_select
+├── stability.py            # 跨时间稳定性监控（compute_stability / write_monitor_report）
+├── contrib/                # build_scorecard 管线
+│   ├── config.py           # ScorecardConfig 配置对象与错误
+│   ├── pipeline.py         # S1–S16 阶段函数、ScorecardArtifacts、run_pipeline
+│   ├── report.py           # Excel / WOE 图写出层
+│   ├── build_scorecard.py  # build_scorecard 薄适配器（公开入口）
+│   └── var_select.py       # 变量筛选
 ├── logging.py / utils.py   # 日志与通用工具
-└── scorecard_legacy.py     # 旧版实现，改动前先确认是否仍被引用
+└── scorecard_legacy.py     # 旧版实现（历史对照；0.6.0 起删除，待 1.0 评估）
 
 test/                       # pytest 测试（test_*.py 平铺 + test_scorecard/ 子目录）
 data/                       # 数据集（.csv.gz）
@@ -156,6 +162,11 @@ docs/plans/                 # 开发计划（本地，不提交）
 docs/references/            # 参考论文等本地资料（不提交）
 meta/                       # 本地笔记（不提交）
 ```
+
+**scorecard_legacy 处置（W3 架构 §3.8）**：保留作历史对照，避免破坏已发布的
+`import syriskmodels.scorecard_legacy` 路径；生产代码零引用（由
+`test/test_legacy_isolation.py` 护栏钉住），新代码请用 `syriskmodels.scorecard`。
+**计划 0.6.0 起删除，待 1.0 评估**。
 
 ## 6. 测试约定
 

@@ -16,6 +16,16 @@ scorecard.py - 变量分箱算法
 * make_scorecard
 * woebin_breaks
 * woebin_psi
+
+.. deprecated:: 0.4.0
+   本模块是 W0/W1 时期的单文件实现，**自 0.2 起已不被任何生产代码路径引用**
+   （``woebin`` / ``woebin_ply`` / ``make_scorecard`` / ``woebin_psi`` 等公开 API
+   均由 ``syriskmodels.scorecard`` 子包提供）。保留原因：
+   (1) 已随 0.3.x wheel 发布的公开模块路径，删除属破坏性变更；
+   (2) 供跨版本结果对照（``example/*.ipynb`` 中有对照用例）。
+
+   新代码请使用 ``syriskmodels.scorecard``。
+   删除计划：0.6.0 起删除，待 1.0 评估（见 docs/plans/w3-architecture.md §3.8）。
 """
 import itertools
 import multiprocessing as mp
