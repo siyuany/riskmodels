@@ -62,13 +62,15 @@ def woebin_ply(
     start_time = time.time()
     
     # x variables
-    x_vars_bin = bins.keys()
+    # B-15：列序跟随 dt.columns（不再用 set 的哈希序）。两段式结构不变：
+    # 先透传「不在 bins 中的原列」，再拼转换列，两段各自按 dt 列序排列。
     x_vars_dt = dt.columns.tolist()
-    x_vars = list(set(x_vars_bin).intersection(x_vars_dt))
+    x_vars = [v for v in x_vars_dt if v in bins]
     n_x = len(x_vars)
-    
+
     # initial data set
-    dat = dt.loc[:, list(set(x_vars_dt) - set(x_vars))].copy()
+    _x_vars_set = set(x_vars)
+    dat = dt.loc[:, [c for c in x_vars_dt if c not in _x_vars_set]].copy()
     
     # B-11：默认串行；None/<1 视为 1，仅显式 >1 才启用并行
     no_cores = resolve_no_cores(no_cores)

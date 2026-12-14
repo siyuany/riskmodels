@@ -12,7 +12,11 @@
 * 只做**只读**断言，不修改 ``src/`` 下任何实现。
 * 所有分箱调用 ``no_cores=1``；需要数据集时缺失即 skip。
 """
+import os
 import pickle
+import subprocess
+import sys
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -23,9 +27,13 @@ from syriskmodels.scorecard import (
     QuantileInitBin,
     RuleOptimBin,
     TreeOptimBin,
+    VariableStatus,
+    check_uniques,
     woebin,
     woebin_plot,
+    woebin_ply,
     woebin_psi,
+    x_variable,
 )
 from syriskmodels.models import stepwise_lr
 
@@ -995,3 +1003,291 @@ def test_b13_conftest_fixtures_use_dependency_injection():
                 consumed.update(a.arg for a in node.args.args)
     missing = [n for n in fixture_names if n not in consumed]
     assert not missing, f'以下 fixture 仍无测试消费（潜伏缺陷风险）: {missing}'
+
+
+# --------------------------------------------------------------------------- #
+# W3 缺陷修复：B-17 空表 lift 告警 → B-15 变量顺序稳定 → B-16 混合类型列归一
+# （计划：docs/plans/w3-defect-fixes.md §6.3 / §6.1 / §6.2）
+# --------------------------------------------------------------------------- #
+
+def _b17_empty_binning() -> pd.DataFrame:
+    """与 ``WOEBin.binning`` 返回值同列构型的空表。"""
+    return pd.DataFrame({
+        'variable': pd.Series(dtype=object),
+        'bin_chr': pd.Series(dtype=object),
+        'good': pd.Series(dtype='int64'),
+        'bad': pd.Series(dtype='int64'),
+        'is_sv': pd.Series(dtype=bool),
+    })
+
+
+def test_b17_binning_format_empty_table_no_warning():
+    """B-17（修复）：空表调 binning_format 不再触发 RuntimeWarning（scalar divide）。
+
+    修复前：``binning_format`` 的 lift 标量除法 ``0/0`` → RuntimeWarning
+    （实测栈：base.py:323 → :474 → :475）。
+    修复后：保留空表语义（oracle 也产空表），lift 置 NaN，无告警。
+    """
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        out = QuantileInitBin().binning_format(_b17_empty_binning())
+
+    assert not [w for w in caught if issubclass(w.category, RuntimeWarning)], \
+        [str(w.message) for w in caught]
+    assert len(out) == 0
+    assert list(out.columns) == [
+        'variable', 'bin', 'count', 'count_distr', 'good', 'bad', 'badprob',
+        'lift', 'woe', 'bin_iv', 'total_iv', 'breaks', 'is_special_values',
+    ]
+
+
+def test_b17_composed_rule_categorical_no_warning(germancredit_df):
+    """B-17：类别列 + RuleOptimBin 无可分切点（真实数据）不再告警。
+
+    触发链：RuleOptimBin 返回 [-inf, inf] → 类别列 binning_breaks 的 merge
+    匹配不到 → 空表 → binning_format 标量除。修复后空表仍为空表。
+    """
+    dtm = pd.DataFrame({
+        'variable': 'purpose',
+        'y': germancredit_df['creditability'],
+        'value': germancredit_df['purpose'],
+    })
+    cb = ComposedWOEBin([QuantileInitBin(initial_bins=20), RuleOptimBin()])
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        out = cb(dtm)
+
+    assert not [w for w in caught if issubclass(w.category, RuntimeWarning)], \
+        [str(w.message) for w in caught]
+    assert len(out) == 0
+
+
+def test_b17_all_good_nonempty_table_lift_is_nan():
+    """B-17：全好**非空**表 lift 为 NaN 且无告警（与空表语义一致，钉住）。"""
+    binning = pd.DataFrame({
+        'variable': ['x', 'x'],
+        'bin_chr': ['a', 'b'],
+        'good': [100, 100],
+        'bad': [0, 0],
+        'is_sv': [False, False],
+    })
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        out = QuantileInitBin().binning_format(binning)
+
+    assert not [w for w in caught if issubclass(w.category, RuntimeWarning)]
+    assert out['lift'].isna().all()
+    assert out['badprob'].tolist() == [0.0, 0.0]
+
+
+def test_b17_nonempty_lift_values_unchanged():
+    """B-17 回归：非空表的 lift 数值一位不变。"""
+    binning = pd.DataFrame({
+        'variable': ['x', 'x'],
+        'bin_chr': ['a', 'b'],
+        'good': [80, 20],
+        'bad': [20, 80],
+        'is_sv': [False, False],
+    })
+    out = QuantileInitBin().binning_format(binning)
+    expected = out['badprob'] / (out['bad'].sum() / out['count'].sum())
+    np.testing.assert_array_equal(out['lift'].to_numpy(),
+                                  expected.to_numpy(dtype='float64'))
+
+
+_B15_ORDER_PROBE = r'''
+import warnings
+warnings.filterwarnings('ignore')
+import numpy as np, pandas as pd
+from syriskmodels.scorecard.utils.validation import x_variable
+from syriskmodels.scorecard.api.woebin import woebin
+from syriskmodels.scorecard.api.transform import woebin_ply
+
+rng = np.random.default_rng(0)
+n = 200
+df = pd.DataFrame({c: rng.normal(size=n) for c in
+                   ['age', 'income', 'gender', 'region', 'score']})
+df['y'] = rng.integers(0, 2, n)
+xs = x_variable(df, 'y')
+print('X=' + ','.join(xs))
+bins = woebin(df, y='y', x=xs, methods=['quantile'], bin_num_limit=3, no_cores=1)
+print('K=' + ','.join(bins.keys()))
+print('P=' + ','.join(c for c in woebin_ply(df, bins).columns if c != 'y'))
+'''
+
+
+def test_b15_hash_seed_independence_subprocess():
+    """B-15：同一份数据在 PYTHONHASHSEED=0/1/2 下输出逐字节相同。
+
+    修复前：x_variable 返回序、woebin 的 dict 键序、woebin_ply 列序都随种子变。
+    """
+    outs = []
+    for seed in ('0', '1', '2'):
+        env = dict(os.environ, PYTHONHASHSEED=seed)
+        r = subprocess.run([sys.executable, '-c', _B15_ORDER_PROBE],
+                           capture_output=True, text=True, env=env, timeout=180)
+        assert r.returncode == 0, r.stderr
+        outs.append(r.stdout)
+    assert outs[0] == outs[1] == outs[2]
+
+
+def test_b15_x_variable_follows_dataframe_column_order():
+    """B-15：x=None 时 x_variable 返回 dat.columns 的顺序（减去 y）。"""
+    df = pd.DataFrame({'y': [0, 1], 'z': [1, 2], 'a': [3, 4], 'm': [5, 6]})
+    assert x_variable(df, 'y') == ['z', 'a', 'm']
+
+
+def test_b15_x_variable_keeps_user_order():
+    """B-15：显式传入乱序 x 时，结果保持用户给的相对顺序。"""
+    df = pd.DataFrame({'y': [0, 1], 'x1': [1, 2], 'x2': [3, 4], 'x3': [5, 6]})
+    assert x_variable(df, 'y', x=['x3', 'x1', 'x2']) == ['x3', 'x1', 'x2']
+
+
+def test_b15_woebin_and_ply_order_follows_input():
+    """B-15：woebin 的 dict 键序与 woebin_ply 列序都跟随输入列序。"""
+    df = _synthetic()
+    xs = [c for c in df.columns if c != 'target']
+    bins = woebin(df, y='target', x=xs, methods=['quantile'],
+                  bin_num_limit=3, no_cores=1)
+    assert list(bins.keys()) == xs
+    out = woebin_ply(df, bins)
+    assert list(out.columns) == ['target'] + [f'{c}_woe' for c in xs]
+
+
+def test_b15_docstring_example_holds():
+    """B-15：validation.py 的 docstring 函数例（数据列顺序）重新成立。"""
+    df = pd.DataFrame({'y': [0, 1], 'x1': [1, 2], 'x2': [3, 4], 'skip': [5, 6]})
+    assert x_variable(df, 'y') == ['x1', 'x2', 'skip']
+    assert x_variable(df, 'y', var_skip='skip') == ['x1', 'x2']
+
+
+def test_b15_all_invalid_x_falls_back_to_all():
+    """B-15：显式 x 全部无效时保留「回退到 x_all」的现有语义（不能变 []）。"""
+    df = pd.DataFrame({'y': [0, 1], 'x1': [1, 2], 'x2': [3, 4], 'x3': [5, 6]})
+    assert x_variable(df, 'y', x=['m1', 'm2']) == ['x1', 'x2', 'x3']
+
+
+def test_b15_partially_invalid_x_keeps_order():
+    """B-15：部分无效 x 被移除，但有效项保持用户顺序。"""
+    df = pd.DataFrame({'y': [0, 1], 'x1': [1, 2], 'x2': [3, 4], 'x3': [5, 6]})
+    assert x_variable(df, 'y', x=['x3', 'missing1', 'x1']) == ['x3', 'x1']
+
+
+def _b16_mixed_object_frame() -> pd.DataFrame:
+    """object 列里混 str + int（典型来源：缺失哨兵 -999 写成整数）。"""
+    return pd.DataFrame({
+        'y': [0, 1] * 25,
+        'city': pd.Series(['A'] * 10 + [1] * 10 + ['B'] * 15 + [2] * 15,
+                          dtype=object),
+    })
+
+
+def _b16_mixed_object_frame_sv() -> pd.DataFrame:
+    return pd.DataFrame({
+        'y': [0, 1] * 50,
+        'city': pd.Series(['A'] * 30 + ['B'] * 30 + ['C'] * 30 + [-999] * 10,
+                          dtype=object),
+    })
+
+
+def test_b16_mixed_object_column_bins_successfully():
+    """B-16（修复）：str+int 混合 object 列不再抛 TypeError，可正常分箱。
+
+    修复前：``check_uniques`` 的 ``np.unique`` 排序抛
+    ``TypeError: '<' not supported between instances of 'int' and 'str'``。
+    """
+    df = _b16_mixed_object_frame()
+    bins = woebin(df, y='y', x=['city'], methods=['quantile'],
+                  bin_num_limit=4, no_cores=1)['city']
+    assert len(bins) == 4
+    assert int(bins['count'].sum()) == 50
+    assert bins['bin'].tolist() == ['1', '2', 'A', 'B']
+
+
+def test_b16_mixed_object_column_special_value_matches():
+    """B-16：归一为 str 后，用户声明的特殊值 -999 能正确命中。
+
+    修复前：类别分支按字符串比较，int -999 与 '-999' 不等 → 特殊值静默失配 0 行。
+    """
+    df = _b16_mixed_object_frame_sv()
+    bins = woebin(df, y='y', x=['city'], methods=['quantile'],
+                  special_values={'city': [-999]}, no_cores=1)['city']
+    sv = bins[bins['is_special_values']]
+    assert len(sv) == 1
+    assert sv['bin'].tolist() == ['-999']
+    assert int(sv['count'].iloc[0]) == 10
+
+
+def test_b16_mixed_object_column_warns_with_variable_name(caplog):
+    """B-16：归一发生时发一条 warn（点明变量名），不静默改数据。"""
+    import logging as _logging
+
+    df = _b16_mixed_object_frame()
+    with caplog.at_level(_logging.WARNING):
+        woebin(df, y='y', x=['city'], methods=['quantile'],
+               bin_num_limit=4, no_cores=1)
+    msgs = [r.getMessage() for r in caplog.records]
+    assert any('city' in m and ('混合' in m or '不可比较' in m) for m in msgs), msgs
+
+
+def test_b16_pure_string_column_unchanged():
+    """B-16 回归：纯字符串列的分箱结果与修复前逐位一致。"""
+    df = _synthetic()
+    bins = woebin(df, y='target', x=['cat_a'], methods=['quantile', 'tree'],
+                  bin_num_limit=4, no_cores=1)['cat_a']
+    assert bins['bin'].tolist() == ['missing', 'p', 'q', 'r%,%s']
+    assert bins['count'].tolist() == [30, 137, 150, 283]
+    np.testing.assert_allclose(
+        bins['woe'].to_numpy(),
+        [0.4054651081081644, -0.2441969605120421,
+         -0.08408311721054157, 0.11365931847252128], rtol=1e-12)
+
+
+def test_b16_check_uniques_mixed_object_does_not_raise():
+    """B-16：check_uniques 只需要计数 → 用不排序的 nunique 后不再抛 TypeError。"""
+    s = pd.Series(['A', 1, 'B', 2], dtype=object)
+    assert check_uniques(s) == VariableStatus.OK
+
+
+def test_b16_numeric_column_skips_probe(monkeypatch):
+    """B-16：数值 dtype 列在 ``is_numeric_dtype`` 处短路，不调用可排序性探测。"""
+    from syriskmodels.scorecard.utils import validation
+
+    calls = []
+    monkeypatch.setattr(validation, '_values_are_sortable',
+                        lambda s: calls.append(1) or True)
+    df = _synthetic()
+    woebin(df, y='target', x=['num_a'], methods=['quantile'], no_cores=1)
+    assert calls == []
+
+
+def test_b16_int_float_object_column_not_coerced():
+    """B-16：int+float 的可排序混合列**不**被归一，其现有行为原样保留。
+
+    当前行为：np.unique 能排序（不崩），woebin 返回 0 行空表（既有 B-18 议题，
+    本卡刻意不碰）。若误用 infer_dtype 标签判据，它会被 astype(str) 变成 2 行。
+    """
+    df = pd.DataFrame({'y': [0, 1] * 50,
+                       'v': pd.Series([1] * 50 + [2.5] * 50, dtype=object)})
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        out = woebin(df, y='y', x=['v'], methods=['quantile'],
+                     bin_num_limit=4, no_cores=1)
+    assert len(out['v']) == 0
+    assert not [w for w in caught if issubclass(w.category, RuntimeWarning)]
+
+
+def test_b16_values_are_sortable_classification():
+    """B-16 判据分类单测：与 ``np.unique`` 能否排序 6/6 对应。"""
+    from syriskmodels.scorecard.utils.validation import _values_are_sortable
+
+    cases = {
+        ('A', 'B', 'C', 'D'): True,
+        ('A', 'B', 1, 2): False,
+        ('A', 'B', 1.5, 2.5): False,
+        ('A', 'B', True, False): False,
+        (1, 2.5, 3, 4.5): True,
+        (1, 2, True, False): True,
+    }
+    for vals, expected in cases.items():
+        assert _values_are_sortable(pd.Series(vals, dtype=object)) is expected, vals

@@ -283,10 +283,22 @@ class WOEBin(ABC):
         from syriskmodels.scorecard.constants import VariableStatus
         from syriskmodels.scorecard.utils.validation import check_uniques
         from syriskmodels.scorecard.utils.validation import replace_blank_string
+        from syriskmodels.scorecard.utils.validation import _values_are_sortable
 
         # 替换空字符串，保持 legacy 语义：'' → np.nan
         dtm = dtm.copy()
         dtm['value'] = replace_blank_string(dtm['value'])
+
+        # B-16：唯一值不可排序的混合类型 object 列 → 归一为 str（并告警）。
+        # 判据是「能否排序」探测（与下游 np.unique 的路径同构），不是 infer_dtype 标签
+        # —— 标签与可排序性并不对应（int+float 可排序，infer_dtype 却也是 mixed-*）。
+        if (not is_numeric_dtype(dtm['value'])
+                and not _values_are_sortable(dtm['value'])):
+            _var = dtm['variable'].iloc[0] if len(dtm) else '<unknown>'
+            logging.warn(
+                f"变量 {_var} 含不可比较的混合类型（唯一值无法排序），"
+                f"已按字符串统一取值；如需保留数值语义请先自行转换 dtype")
+            dtm['value'] = dtm['value'].astype(str)
 
         # 检查唯一值
         status = check_uniques(dtm['value'], max_cate_num)
@@ -462,6 +474,14 @@ class WOEBin(ABC):
             breaks_string = x if gp23 is None else gp23.group(2)
             return breaks_string
         
+        # B-17：空表（count.sum()==0）时 ``bad.sum()/count.sum()`` 是标量 0/0，
+        # 会抛 RuntimeWarning: invalid value encountered in scalar divide。
+        # 显式守卫：分母为 0 → 全体坏率视为 NaN，lift 随之 NaN（与"全好非空表
+        # lift 为 NaN"的既有语义一致）；空表原样返回（W1 oracle 也产空表，不动）。
+        _count_total = binning['good'].sum() + binning['bad'].sum()
+        _bad_rate_all = (binning['bad'].sum() / _count_total
+                         if _count_total else np.nan)
+
         # 与 legacy 保持一致的链式计算
         binning = binning.assign(
             count=lambda x: x['good'] + x['bad'],
@@ -472,7 +492,7 @@ class WOEBin(ABC):
             badprob=lambda x: x['bad'] / x['count'],
             woe=lambda x: np.log(x['good_dist'] / x['bad_dist'])
         ).assign(
-            lift=lambda x: x['badprob'] / (x['bad'].sum() / x['count'].sum()),
+            lift=lambda x: x['badprob'] / _bad_rate_all,
             bin_iv=lambda x: (x['good_dist'] - x['bad_dist']) * x['woe']
         ).assign(total_iv=lambda x: x['bin_iv'].sum())
         
