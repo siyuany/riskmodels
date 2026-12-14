@@ -14,6 +14,7 @@ import pandas as pd
 import syriskmodels.logging as logging
 from syriskmodels.utils import str_to_list, resolve_no_cores, parallel_starmap
 from syriskmodels.scorecard.core.factory import WOEBinFactory
+from syriskmodels.scorecard.core.valid import WOESpec
 from syriskmodels.scorecard.utils.validation import (
     check_y,
     x_variable,
@@ -35,6 +36,7 @@ def woebin(
     max_cate_num: int = 50,
     replace_blank: Union[float, int] = np.nan,
     parallel_timeout: Optional[float] = None,
+    woe_spec: Optional[Union[dict, WOESpec]] = None,
     **kwargs
 ) -> Dict[str, Union[pd.DataFrame, str]]:
     """WOE 分箱主函数
@@ -71,6 +73,23 @@ def woebin(
         parallel_timeout: 显式并行（``no_cores>1``）时的整体超时秒数，
             默认 None（不限时）。超时终止进程池并抛 ``TimeoutError``；
             worker 内异常会传播回主进程重新抛出（B-11）
+        woe_spec: WOE 平滑配置（``WOESpec`` 或 dict，默认 None = legacy）。
+            可用键与默认值见 ``WOESpec``：``method``（``'none'`` |
+            ``'pseudo_count'``，默认 ``'none'``）、``strength``（κ，默认
+            1.0）、``cap``、``in_search``（None=auto：平滑开启时 True）、
+            ``min_bin_count``（默认 0，只对自动分箱生效）、
+            ``drop_empty_bins``（默认 False）。
+            ``method='pseudo_count'`` 时：WOE 改为伪计数平滑
+            （``compute_woe_iv``），``bin_iv`` / IV 随之变化；搜索期在同一次
+            拟合内用平滑 IV（``in_search=True``，默认），``in_search=False``
+            时切分与 legacy 相同并在 ``.attrs`` 标
+            ``search_iv='legacy'``；强制 NumPy 内核并记录日志（Numba 与
+            平滑尚未验证逐位一致）；已有旧 ``bins`` 的 apply 不变（WOE 已
+            物化在表里）。cap 只裁剪输出的 WOE 并重算 ``bin_iv``
+            （``in_search=True`` 的搜索目标用未裁剪的 pseudo_count IV）；
+            min_bin_count 在自动分箱的最终非特殊值箱上按相邻合并（不重新
+            搜索），用户 breaks 不自动改、仅发 ``UserWarning``。
+            ``method='none'``（默认）与 0.3.1 逐位一致。
         **kwargs: 传递给分箱器的其他参数，常用参数包括:
 
             - ``initial_bins`` (int): 细分箱的数量，默认 20
@@ -131,7 +150,12 @@ def woebin(
     
     # y list to str
     y = y[0]
-    
+
+    # W3 P1.4：woe_spec 只在 woebin 参数末尾追加；None 不往 kwargs 加任何键。
+    if woe_spec is not None:
+        woe_spec = WOESpec.parse(woe_spec)
+        kwargs['woe_spec'] = woe_spec
+
     woe_bin = WOEBinFactory.build(methods, **kwargs)
     
     tasks = [

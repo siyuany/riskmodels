@@ -1,0 +1,124 @@
+{
+  "cases": {
+    "empty_bin_strength2_cap05": {
+      "input": {
+        "bad": [
+          1,
+          0,
+          4
+        ],
+        "cap": 0.5,
+        "epsilon": 0.5,
+        "good": [
+          10,
+          0,
+          5
+        ],
+        "method": "pseudo_count",
+        "strength": 2.0
+      },
+      "result": {
+        "bad_dist": [
+          0.23076923,
+          0.07692308,
+          0.69230769
+        ],
+        "bin_iv": [
+          0.17948718,
+          0.0,
+          0.17948718
+        ],
+        "good_dist": [
+          0.58974359,
+          0.07692308,
+          0.33333333
+        ],
+        "total_iv": 0.35897436,
+        "woe": [
+          0.5,
+          0.0,
+          -0.5
+        ]
+      }
+    },
+    "independent_counts_strength3": {
+      "input": {
+        "bad": [
+          3,
+          6,
+          9
+        ],
+        "cap": null,
+        "epsilon": 0.5,
+        "good": [
+          2,
+          4,
+          6
+        ],
+        "method": "pseudo_count",
+        "strength": 3.0
+      },
+      "result": {
+        "bad_dist": [
+          0.20512821,
+          0.33333333,
+          0.46153846
+        ],
+        "bin_iv": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "good_dist": [
+          0.20512821,
+          0.33333333,
+          0.46153846
+        ],
+        "total_iv": 0.0,
+        "woe": [
+          0.0,
+          -0.0,
+          -0.0
+        ]
+      }
+    },
+    "zero_bad_bin_strength1": {
+      "input": {
+        "bad": [
+          0,
+          101
+        ],
+        "cap": null,
+        "epsilon": 0.5,
+        "good": [
+          3,
+          1896
+        ],
+        "method": "pseudo_count",
+        "strength": 1.0
+      },
+      "result": {
+        "bad_dist": [
+          0.0004995,
+          0.9995005
+        ],
+        "bin_iv": [
+          0.00224958,
+          2.49e-06
+        ],
+        "good_dist": [
+          0.0020777,
+          0.9979223
+        ],
+        "total_iv": 0.00225207,
+        "woe": [
+          1.42540874,
+          -0.00158024
+        ]
+      }
+    }
+  },
+  "description": "W3 WOE smoothing: hand-made count scenarios (pseudo_count, cap). Independent from the legacy binning golden files.",
+  "float_digits": 8,
+  "golden_version": 1
+}

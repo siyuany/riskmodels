@@ -7,11 +7,270 @@
 from abc import ABC, abstractmethod
 from typing import List, Dict, Optional, Union, Any
 import re
+import warnings
 import numpy as np
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
 
 import syriskmodels.logging as logging
+from syriskmodels.scorecard.core.valid import WOESpec
+from syriskmodels.scorecard.core.woe import compute_woe_iv
+
+
+def _parse_numeric_label(label):
+    """``[a,b)`` → ``(a, b)`` 字符串；类别标签返回 None。"""
+    m = re.match(r'^\[(.*),(.*)\)$', str(label))
+    if m is None:
+        return None
+    try:
+        float(m.group(1))
+        float(m.group(2))
+    except ValueError:
+        return None
+    return m.group(1), m.group(2)
+
+
+def _coalesce_small_bins(binning, threshold, is_numeric=None):
+    """把连续的非特殊值小箱与相邻箱合并（``min_bin_count`` / ``drop_empty_bins``）。
+
+    只处理非特殊值箱（``is_sv == False``）；不改用户传入的 ``breaks`` 写法，
+    返回新的 raw binning DataFrame 与「被合并掉的原始标签列表」。
+    """
+    if len(binning) == 0:
+        return binning, []
+    labels = [str(x) for x in binning['bin_chr'].tolist()]
+    good = binning['good'].to_numpy()
+    bad = binning['bad'].to_numpy()
+    if 'is_sv' in binning.columns:
+        is_sv = binning['is_sv'].to_numpy(dtype=bool)
+    else:  # pragma: no cover - WOEBin 路径总有 is_sv
+        is_sv = np.zeros(len(binning), dtype=bool)
+    if is_numeric is None:
+        non_sv_labels = [labels[i] for i in range(len(labels)) if not is_sv[i]]
+        is_numeric = all(
+            _parse_numeric_label(x) is not None for x in non_sv_labels)
+
+    merged_labels = []
+    out = []
+    i = 0
+    n = len(labels)
+    while i < n:
+        if is_sv[i]:
+            out.append({'label': labels[i], 'good': int(good[i]),
+                        'bad': int(bad[i]), 'is_sv': True})
+            i += 1
+            continue
+        j = i
+        while j < n and not is_sv[j]:
+            j += 1
+        block = [{'label': labels[k], 'good': int(good[k]),
+                  'bad': int(bad[k]), 'is_sv': False} for k in range(i, j)]
+        while len(block) > 1:
+            small = [k for k, x in enumerate(block)
+                     if x['good'] + x['bad'] < threshold]
+            if not small:
+                break
+            k = small[0]
+            left = k - 1 if k > 0 else 0
+            right = k if k > 0 else 1
+            a, b = block[left], block[right]
+            if is_numeric:
+                pa = _parse_numeric_label(a['label'])
+                pb = _parse_numeric_label(b['label'])
+                if pa is None or pb is None:  # pragma: no cover
+                    new_label = a['label'] + '%,%' + b['label']
+                else:
+                    new_label = f'[{pa[0]},{pb[1]})'
+            else:
+                new_label = a['label'] + '%,%' + b['label']
+            merged_labels.extend([a['label'], b['label']])
+            block[left:right + 1] = [{
+                'label': new_label,
+                'good': a['good'] + b['good'],
+                'bad': a['bad'] + b['bad'],
+                'is_sv': False,
+            }]
+        out.extend(block)
+        i = j
+
+    variable = binning['variable'].iloc[0] if 'variable' in binning.columns else ''
+    new_df = pd.DataFrame({
+        'variable': [variable] * len(out),
+        'bin_chr': pd.Series([x['label'] for x in out], dtype=object),
+        'good': np.asarray([x['good'] for x in out], dtype='int64'),
+        'bad': np.asarray([x['bad'] for x in out], dtype='int64'),
+        'is_sv': np.asarray([x['is_sv'] for x in out], dtype=bool),
+    })
+    if 'variable' not in binning.columns:
+        new_df = new_df.drop(columns=['variable'])
+    return new_df, merged_labels
+
+
+def _tree_cut_search_smoothed(good, bad, ratios, strength, bin_num_limit,
+                               min_iv_inc, count_distr_limit,
+                               ensure_monotonic):
+    """TreeOptimBin 贪心搜索，候选分区 IV 用 §3.3.2 的最终段 pseudo_count。
+
+    与 ``kernels.tree_cut_search`` 的控制流一致；区别只在候选 IV：
+    先按候选切分把初始段合成最终段，再在**每个最终段**上加一份
+    κπ_g / κπ_b（不是每个初始段一份）。返回 ``(seg_bounds, last_iv)``；
+    ``last_iv`` 是最后一次被接受候选的 total_iv
+    （== ``compute_woe_iv(最终段计数, method='pseudo_count').total_iv``）。
+    """
+    from syriskmodels.scorecard.core.kernels import (
+        kahan_prefix_sums,
+        kahan_suffix_sums_batched,
+    )
+
+    good = np.asarray(good, dtype='int64')
+    bad = np.asarray(bad, dtype='int64')
+    ratios = np.asarray(ratios, dtype='float64')
+    k = int(good.shape[0])
+    G_total = float(good.sum())
+    B_total = float(bad.sum())
+    N = G_total + B_total
+    if N <= 0 or G_total <= 0 or B_total <= 0:
+        raise ValueError('pseudo_count tree 搜索需要 G>0 且 B>0')
+    pi_g = G_total / N
+    pi_b = B_total / N
+    strength = float(strength)
+
+    pre_g = np.zeros(k + 1, dtype='int64')
+    pre_b = np.zeros(k + 1, dtype='int64')
+    if k > 0:
+        np.cumsum(good, out=pre_g[1:])
+        np.cumsum(bad, out=pre_b[1:])
+
+    bounds: List[int] = [0, k]
+    cp = np.zeros(k, dtype=bool)
+    if k > 0:
+        cp[k - 1] = True
+    last_iv = 0.0
+
+    while (len(bounds) - 1) <= bin_num_limit:
+        cand = np.flatnonzero(~cp)
+        if cand.size == 0:
+            break
+
+        bounds_arr = np.asarray(bounds, dtype='int64')
+        n_seg = bounds_arr.shape[0] - 1
+        seg_of = np.searchsorted(bounds_arr, cand, side='right') - 1
+        s_of = bounds_arr[seg_of]
+
+        # count_distr 约束：与 kernels.tree_cut_search 相同（Kahan 段和）
+        distr_ok = np.ones(cand.size, dtype=bool)
+        for si in range(n_seg):
+            m = seg_of == si
+            if not m.any():
+                continue
+            s, e = bounds[si], bounds[si + 1]
+            c_loc = cand[m]
+            pref = kahan_prefix_sums(ratios, s, e - 1)
+            left = pref[c_loc - s] > count_distr_limit
+            right = kahan_suffix_sums_batched(
+                ratios, s, e, c_loc) > count_distr_limit
+            distr_ok[m] = left & right
+
+        seg_g = pre_g[bounds_arr[1:]] - pre_g[bounds_arr[:-1]]
+        seg_b = pre_b[bounds_arr[1:]] - pre_b[bounds_arr[:-1]]
+        gL = pre_g[cand + 1] - pre_g[s_of]
+        bL = pre_b[cand + 1] - pre_b[s_of]
+        gR = seg_g[seg_of] - gL
+        bR = seg_b[seg_of] - bL
+
+        C = cand.size
+        T = n_seg + 1
+        rows = np.arange(C)
+        t_idx = np.arange(T)
+        src = np.where(t_idx[None, :] <= seg_of[:, None],
+                       t_idx[None, :], t_idx[None, :] - 1)
+        src = np.clip(src, 0, n_seg - 1)
+
+        Gmat = seg_g[src].astype('float64')
+        Bmat = seg_b[src].astype('float64')
+        Gmat[rows, seg_of] = gL.astype('float64')
+        Gmat[rows, seg_of + 1] = gR.astype('float64')
+        Bmat[rows, seg_of] = bL.astype('float64')
+        Bmat[rows, seg_of + 1] = bR.astype('float64')
+
+        # §3.3.2：候选切分后的每个**最终段**各加一份 κπ（不是每个初始段）
+        Gsub = Gmat + strength * pi_g
+        Bsub = Bmat + strength * pi_b
+        Gtot = Gsub.sum(axis=1)
+        Btot = Bsub.sum(axis=1)
+        gd = Gsub / Gtot[:, None]
+        bd = Bsub / Btot[:, None]
+        iv_c = ((gd - bd) * np.log(gd / bd)).sum(axis=1)
+
+        rel_inc = ((iv_c - last_iv) + 1e-8) / (last_iv + 1e-8)
+        eligible = distr_ok & (rel_inc > min_iv_inc)
+
+        if ensure_monotonic and eligible.any():
+            CntM = Gmat + Bmat
+            bp = Bmat / CntM
+            d = np.diff(bp, axis=1)
+            mono_ok = np.all(d >= 0, axis=1) | np.all(d <= 0, axis=1)
+            eligible = eligible & mono_ok
+
+        if not eligible.any():
+            break
+
+        masked = np.where(eligible, iv_c, -np.inf)
+        best = int(np.argmax(masked))
+        best_idx = int(cand[best])
+        last_iv = float(iv_c[best])
+        pos = int(np.searchsorted(bounds_arr, best_idx, side='right'))
+        bounds.insert(pos, best_idx + 1)
+        cp[best_idx] = True
+
+    return np.asarray(bounds, dtype='int64'), last_iv
+
+
+def _is_woe_smoothed_tree(binner) -> bool:
+    """该分箱器是否需要在搜索期用 pseudo_count IV（只对树分箱生效）。"""
+    spec = getattr(binner, 'woe_spec', None)
+    if spec is None or spec.method == 'none' or not spec.effective_in_search:
+        return False
+    try:
+        from syriskmodels.scorecard.bins.optimal import TreeOptimBin
+    except Exception:  # pragma: no cover
+        return False
+    return isinstance(binner, TreeOptimBin)
+
+
+def _tree_woebin_with_table_smoothed(binner, dtm, breaks=None, parent=None):
+    """与 ``TreeOptimBin.woebin_with_table`` 同流程，但搜索 IV 用 §3.3.2。
+
+    ``_tree_cut_search_smoothed`` 直接按最终段计数套用 pseudo_count 公式；
+    ``ratios`` / count_distr 约束仍用真实计数（与 legacy 的约束口径一致）。
+    """
+    from syriskmodels.scorecard.core.kernels import (
+        resolve_engine,
+        segments_to_breaks,
+    )
+
+    table = binner.initial_count_table(dtm, breaks, parent=parent)
+    if (int(table.good.sum()) <= 0 or int(table.bad.sum()) <= 0):
+        # 单类目标：与 compute_woe_iv 一样回退 legacy 搜索
+        return binner.woebin_with_table(dtm, breaks=breaks, parent=parent)
+    count = table.count
+    ratios = count / count.sum()
+    engine = resolve_engine(binner.engine, table.n_bins, len(dtm),
+                            bin_num_limit=binner.bin_num_limit)
+    if engine == 'numba':  # pragma: no cover - 已在 engine setter 强制 numpy
+        engine = 'numpy'
+    seg_bounds, _ = _tree_cut_search_smoothed(
+        table.good, table.bad, ratios,
+        strength=binner.woe_spec.strength,
+        bin_num_limit=binner.bin_num_limit,
+        min_iv_inc=binner.min_iv_inc,
+        count_distr_limit=binner.count_distr_limit,
+        ensure_monotonic=binner.ensure_monotonic,
+    )
+    out = segments_to_breaks(
+        table.bin_chr, table.is_numeric, seg_bounds,
+        categories=table.categories)
+    return out, table, seg_bounds
 
 
 class WOEBin(ABC):
@@ -33,12 +292,35 @@ class WOEBin(ABC):
     
     参数:
         eps: WOE/IV计算中替换 0 的值，默认 0.5
+        woe_spec: WOE 平滑配置（``WOESpec`` / dict / None）。默认 None
+            等价于 ``WOESpec(method='none')``，与 0.3.1 逐位一致。
         **kwargs: 其他参数
     """
     
-    def __init__(self, eps: float = 0.5, **kwargs):
+    def __init__(self, eps: float = 0.5, woe_spec=None, **kwargs):
         self.epsilon = eps
+        self.woe_spec = WOESpec.parse(woe_spec)
+        self._engine = 'auto'
+        if self.woe_spec.method != 'none' and not self.woe_spec.effective_in_search:
+            logging.info(
+                "WOE 平滑：in_search=False → 搜索期用 legacy IV，仅输出 WOE 平滑"
+                "（search_iv='legacy'）")
         self.kwargs = kwargs
+
+    @property
+    def engine(self):
+        """分箱内核后端；启用 WOE 平滑时强制为 NumPy（P2.3）。"""
+        return self._engine
+
+    @engine.setter
+    def engine(self, value):
+        if self.woe_spec.method != 'none' and value != 'numpy':
+            logging.info(
+                f'WOE 平滑（method={self.woe_spec.method!r}）已启用：'
+                f'engine 强制使用 numpy 后端（原 engine={value!r}）；'
+                'Numba 与平滑的逐位一致尚未验证')
+            value = 'numpy'
+        self._engine = value
     
     @staticmethod
     def add_missing_spl_val(dtm: pd.DataFrame, spl_val: Optional[List]) -> Optional[List]:
@@ -285,6 +567,8 @@ class WOEBin(ABC):
         from syriskmodels.scorecard.utils.validation import replace_blank_string
         from syriskmodels.scorecard.utils.validation import _values_are_sortable
 
+        user_breaks = breaks is not None
+
         # 替换空字符串，保持 legacy 语义：'' → np.nan
         dtm = dtm.copy()
         dtm['value'] = replace_blank_string(dtm['value'])
@@ -322,7 +606,11 @@ class WOEBin(ABC):
                 bin_ns = self.binning_breaks(dtm_ns, breaks)
             else:
                 # 调用 woebin 方法计算切分点
-                breaks = self.woebin(dtm_ns)
+                if _is_woe_smoothed_tree(self):
+                    # 独立使用 TreeOptimBin 时也走平滑搜索（search 期 IV 同源）
+                    breaks = _tree_woebin_with_table_smoothed(self, dtm_ns)[0]
+                else:
+                    breaks = self.woebin(dtm_ns)
                 bin_ns = self.binning_breaks(dtm_ns, breaks)
 
         # 合并特殊值和非特殊值结果 — 保持与 legacy 一致的 pd.concat(keys=...) 方式
@@ -332,7 +620,24 @@ class WOEBin(ABC):
         binning = binning.assign(is_sv=lambda x: x.level_0 == 'binning_sv')
 
         # 格式化并计算统计量
-        return self.binning_format(binning)
+        spec = self.woe_spec
+        if spec.min_bin_count > 0 and not user_breaks:
+            # 只对自动分箱生效；用户 breaks 不改，仅告警（§3.3.5）
+            binning, _ = _coalesce_small_bins(
+                binning, spec.min_bin_count, is_numeric=None)
+        out = self.binning_format(binning)
+        if spec.min_bin_count > 0 and user_breaks:
+            small = out.loc[~out['is_special_values'], 'count']
+            if len(small) and (small < spec.min_bin_count).any():
+                warned = out.loc[
+                    (~out['is_special_values'])
+                    & (out['count'] < spec.min_bin_count), 'bin'
+                ].tolist()
+                warnings.warn(
+                    f"woe_spec.min_bin_count={spec.min_bin_count} 只对自动分箱"
+                    f"生效；用户 breaks 不自动改，仅告警。小样本箱: {warned}",
+                    UserWarning, stacklevel=2)
+        return out
 
     @classmethod
     def apply(
@@ -462,18 +767,25 @@ class WOEBin(ABC):
         
         返回:
             格式化后的 DataFrame
+
+        WOE/IV 统一走 ``core.woe.compute_woe_iv``（T3.7）。``WOESpec`` 的
+        ``drop_empty_bins=True`` 时先合并 count=0 的空箱（默认 False 不变）；
+        ``method='pseudo_count'`` 时输出平滑 WOE/IV，并在 ``.attrs`` 标出
+        ``woe_spec`` 与 ``search_iv``（``'pseudo_count'`` 或 ``'legacy'``）。
         """
-        def sub0(x):
-            """substitute 0"""
-            return np.where(x == 0, self.epsilon, x)
-        
         _pattern = re.compile(r"^\[(.*), *(.*)\)((%,%missing)*)")
         
         def _extract_breaks(x):
             gp23 = _pattern.match(x)
             breaks_string = x if gp23 is None else gp23.group(2)
             return breaks_string
-        
+
+        spec = self.woe_spec
+        dropped_empty = []
+        if getattr(spec, 'drop_empty_bins', False) and len(binning) > 0:
+            binning, dropped_empty = _coalesce_small_bins(
+                binning, 1, is_numeric=None)
+
         # B-17：空表（count.sum()==0）时 ``bad.sum()/count.sum()`` 是标量 0/0，
         # 会抛 RuntimeWarning: invalid value encountered in scalar divide。
         # 显式守卫：分母为 0 → 全体坏率视为 NaN，lift 随之 NaN（与"全好非空表
@@ -482,28 +794,42 @@ class WOEBin(ABC):
         _bad_rate_all = (binning['bad'].sum() / _count_total
                          if _count_total else np.nan)
 
-        # 与 legacy 保持一致的链式计算
+        woe_result = compute_woe_iv(
+            binning['good'].to_numpy(), binning['bad'].to_numpy(),
+            epsilon=self.epsilon, method=spec.method,
+            strength=spec.strength, cap=spec.cap)
+
+        # 与 legacy 保持一致的链式计算（WOE/IV 来自统一的 compute_woe_iv）
         binning = binning.assign(
             count=lambda x: x['good'] + x['bad'],
-            bad_dist=lambda x: sub0(x['bad']) / sub0(x['bad']).sum(),
-            good_dist=lambda x: sub0(x['good']) / sub0(x['good']).sum()
+            bad_dist=woe_result.bad_dist,
+            good_dist=woe_result.good_dist,
         ).assign(
             count_distr=lambda x: x['count'] / x['count'].sum(),
             badprob=lambda x: x['bad'] / x['count'],
-            woe=lambda x: np.log(x['good_dist'] / x['bad_dist'])
+            woe=woe_result.woe,
         ).assign(
             lift=lambda x: x['badprob'] / _bad_rate_all,
-            bin_iv=lambda x: (x['good_dist'] - x['bad_dist']) * x['woe']
-        ).assign(total_iv=lambda x: x['bin_iv'].sum())
+            bin_iv=woe_result.bin_iv,
+        ).assign(total_iv=woe_result.total_iv)
         
         binning['breaks'] = binning['bin_chr'].apply(_extract_breaks)
         binning['is_special_values'] = binning['is_sv']
         binning['bin'] = binning['bin_chr'].astype('str')
         
-        return binning[[
+        out = binning[[
             'variable', 'bin', 'count', 'count_distr', 'good', 'bad', 'badprob',
             'lift', 'woe', 'bin_iv', 'total_iv', 'breaks', 'is_special_values'
         ]]
+        if spec.method != 'none' or spec.drop_empty_bins or spec.min_bin_count:
+            out.attrs['woe_spec'] = dict(spec.__dict__)
+            out.attrs['search_iv'] = (
+                'pseudo_count'
+                if spec.method != 'none' and spec.effective_in_search
+                else 'legacy')
+            if spec.drop_empty_bins:
+                out.attrs['dropped_empty_bins'] = list(dropped_empty)
+        return out
 
 
 class InitBin(WOEBin):
@@ -615,13 +941,15 @@ class OptimBinMixin:
                 if cached is not None:
                     binning = self._initial_binning_finish(cached, is_num)
                     return BinCountTable.from_binning_df(
-                        binning, is_numeric=is_num, epsilon=self.epsilon)
+                        binning, is_numeric=is_num, epsilon=self.epsilon,
+                        woe_spec=self.woe_spec)
 
         binning = self.initial_binning(dtm, breaks)
         return BinCountTable.from_binning_df(
             binning,
             is_numeric=is_num,
             epsilon=self.epsilon,
+            woe_spec=self.woe_spec,
         )
 
 
@@ -666,18 +994,30 @@ class ComposedWOEBin(WOEBin):
         parent = None
 
         for i, binner in enumerate(self.bins):
+            smoothed_tree = _is_woe_smoothed_tree(binner)
             if i == 0 and current_breaks is None:
                 # 第一个分箱器，无初始切分点
-                current_breaks = binner.woebin(dtm)
-                parent = None
+                if smoothed_tree:
+                    current_breaks, table, seg_bounds = (
+                        _tree_woebin_with_table_smoothed(binner, dtm))
+                    parent = None if table is None else (table, seg_bounds)
+                else:
+                    current_breaks = binner.woebin(dtm)
+                    parent = None
             else:
                 # 后续分箱器，使用前一个的切分点
-                with_table = getattr(binner, 'woebin_with_table', None)
-                if with_table is not None:
+                if smoothed_tree:
+                    current_breaks, table, seg_bounds = (
+                        _tree_woebin_with_table_smoothed(
+                            binner, dtm, breaks=current_breaks, parent=parent))
+                    parent = None if table is None else (table, seg_bounds)
+                else:
+                    with_table = getattr(binner, 'woebin_with_table', None)
+                if (not smoothed_tree) and with_table is not None:
                     current_breaks, table, seg_bounds = with_table(
                         dtm, breaks=current_breaks, parent=parent)
                     parent = None if table is None else (table, seg_bounds)
-                else:
+                elif not smoothed_tree:
                     current_breaks = binner.woebin(dtm, breaks=current_breaks)
                     parent = None
 

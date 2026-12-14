@@ -18,6 +18,7 @@
 * 1 次 warmup + ``--repeats`` 次计时取中位数。
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -85,6 +86,10 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         help='输出 JSON 路径；默认 bench/results/binning_<date>.json',
     )
     parser.add_argument('--label', default=None, help='用例前缀标签（可选）')
+    parser.add_argument(
+        '--woe-spec', default=None,
+        help='WOE 平滑配置 JSON（如 \'{"method":"pseudo_count"}\'）；默认不传=legacy',
+    )
     return parser.parse_args(argv)
 
 
@@ -103,6 +108,7 @@ def build_cases(args: argparse.Namespace) -> List[Dict[str, Any]]:
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = parse_args(argv)
+    woe_spec = json.loads(args.woe_spec) if args.woe_spec else None
 
     df, dataset_meta = load_dataset(args.dataset, args.nrows)
 
@@ -148,6 +154,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
         def run_binning() -> Dict[str, Any]:
             extra = {} if spec.get('lift') is None else {'lift': spec['lift']}
+            if woe_spec is not None:
+                extra['woe_spec'] = woe_spec
             return woebin(
                 df,
                 y=target,
@@ -189,6 +197,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             'bin_num_limit': spec['bin_num_limit'],
             'lift': spec.get('lift'),
             'no_cores': 1,
+            'woe_spec': woe_spec,
             'timing': timing,
             'per_variable_seconds': per_variable_seconds(
                 timing['median_seconds'], len(variables)),

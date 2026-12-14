@@ -51,6 +51,10 @@ def woebin_ply(
         - 入参 dt 中**不在** bins 中的原始列（保持不变）
         - bins 中匹配到的变量，按 ``value`` 参数转换后的新列
 
+    说明（W3 §3.3.5）: ``woe`` 是**已物化**在 ``bins`` 表里的（不重算）。
+    WOE 平滑只影响新拟合的 ``bins``：同一套切分下 ``value='index'/'bin'``
+    与平滑开关无关；对旧 ``bins`` 调用 ``woebin_ply`` 不会改用新公式。
+
     示例:
         >>> bins = woebin(train_df, y='target')
         >>> train_woe = woebin_ply(train_df, bins, value='woe')

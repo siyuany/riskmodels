@@ -22,7 +22,10 @@ def sc_bins_to_df(
     返回:
         (woe_df, iv_df) 元组
         - woe_df: 包含所有变量分箱统计的 DataFrame
-        - iv_df: 包含每个变量 IV 统计的 DataFrame
+    - iv_df: 包含每个变量 IV 统计的 DataFrame
+
+    说明: WOE / IV 取自分箱表（``bins``）中已物化的 ``woe`` / ``total_iv``
+    列，因此 WOE 平滑开启时报告的是平滑后的值（§3.3.5）。
     
     示例:
         >>> bins = woebin(df, y='target')
@@ -103,7 +106,11 @@ def make_scorecard(
         - ``variable``: 变量名（首行为 ``'base score'``）
         - ``bin``: 分箱区间
         - ``woe``: WOE 值
-        - ``score``: 该分箱对应的分数
+    - ``score``: 该分箱对应的分数
+
+    注意: WOE 来自 ``sc_bins``，若开启 WOE 平滑（``woe_spec``），
+    评分卡分数会随之变化 —— 必须**重新拟合逻辑回归系数**后再生成评分卡，
+    旧系数 + 新 WOE 的组合没有意义（§3.3.5）。
 
     示例:
         >>> import statsmodels.api as sm
