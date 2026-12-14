@@ -6,6 +6,7 @@ WOE 分箱 API 模块
 """
 import time
 import itertools
+from collections.abc import Mapping
 from typing import Dict, List, Union, Optional, Any
 
 import numpy as np
@@ -15,6 +16,7 @@ import syriskmodels.logging as logging
 from syriskmodels.utils import str_to_list, resolve_no_cores, parallel_starmap
 from syriskmodels.scorecard.core.factory import WOEBinFactory
 from syriskmodels.scorecard.core.valid import WOESpec
+from syriskmodels.scorecard.core.valid import ValidSpec
 from syriskmodels.scorecard.utils.validation import (
     check_y,
     x_variable,
@@ -37,6 +39,8 @@ def woebin(
     replace_blank: Union[float, int] = np.nan,
     parallel_timeout: Optional[float] = None,
     woe_spec: Optional[Union[dict, WOESpec]] = None,
+    valid: Optional[Any] = None,
+    valid_spec: Optional[Union[dict, ValidSpec]] = None,
     **kwargs
 ) -> Dict[str, Union[pd.DataFrame, str]]:
     """WOE 分箱主函数
@@ -90,6 +94,11 @@ def woebin(
             min_bin_count 在自动分箱的最终非特殊值箱上按相邻合并（不重新
             搜索），用户 breaks 不自动改、仅发 ``UserWarning``。
             ``method='none'``（默认）与 0.3.1 逐位一致。
+        valid: 验证集 DataFrame（同 schema，必须含与 ``y`` 同名的列）或
+            ``{window: DataFrame}`` 多窗口 dict；默认 None 不启用 gate。
+            启用后只做一次性确认与降级（§3.1.3）。
+        valid_spec: ``ValidSpec`` / dict（字段见 ``ValidSpec``）。``valid=None``
+            时只校验不生效；``psi_mode`` 默认 ``'post_merge'``。
         **kwargs: 传递给分箱器的其他参数，常用参数包括:
 
             - ``initial_bins`` (int): 细分箱的数量，默认 20
@@ -156,6 +165,47 @@ def woebin(
         woe_spec = WOESpec.parse(woe_spec)
         kwargs['woe_spec'] = woe_spec
 
+    # W3 Phase 3：valid / valid_spec 只在末尾追加；valid_spec 始终 parse。
+    valid_spec_obj = ValidSpec.parse(valid_spec)
+    valid_windows = None
+    if valid is not None and valid_spec_obj.enabled:
+        if isinstance(valid, pd.DataFrame):
+            valid_windows = {'valid': valid}
+        elif isinstance(valid, Mapping):
+            valid_windows = dict(valid)
+            if not valid_windows:
+                raise ValueError('valid 为 dict 时不能为空；至少提供一个窗口')
+        else:
+            raise ValueError(
+                'valid 必须是 DataFrame 或 {window: DataFrame} 的 dict，'
+                f'收到 {type(valid).__name__}')
+        for wname, vdf in valid_windows.items():
+            if not isinstance(vdf, pd.DataFrame):
+                raise ValueError(
+                    f'valid[{wname!r}] 必须是 DataFrame，收到 {type(vdf).__name__}')
+            if y not in vdf.columns:
+                raise ValueError(
+                    f'valid[{wname!r}] 需要与 y 同名的列 {y!r}（缺少目标列）')
+            try:
+                valid_windows[wname] = check_y(
+                    vdf.copy(), y, positive=positive)
+            except KeyError as exc:  # check_y 缺列是 KeyError → 统一 ValueError
+                raise ValueError(str(exc)) from exc
+
+    valid_tasks = []
+    for x_i in xs:
+        if valid_windows is None:
+            valid_tasks.append(None)
+            continue
+        wd = {}
+        for wname, vdf in valid_windows.items():
+            if x_i in vdf.columns:
+                wd[wname] = pd.DataFrame({
+                    'y': vdf[y], 'variable': x_i, 'value': vdf[x_i]})
+            else:
+                wd[wname] = None      # 缺列 → 报告 SKIPPED/missing_in_valid
+        valid_tasks.append(wd)
+
     woe_bin = WOEBinFactory.build(methods, **kwargs)
     
     tasks = [
@@ -172,7 +222,9 @@ def woebin(
             special_values.get(x_i),
             max_cate_num,
             replace_blank,
-        ) for x_i in xs
+            valid_tasks[i],
+            valid_spec_obj if valid is not None else None,
+        ) for i, x_i in enumerate(xs)
     ]
     
     logging.info(f'开始分箱，特征数 {len(tasks)}，样本数 {len(dt)}')

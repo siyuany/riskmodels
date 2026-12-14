@@ -5,6 +5,7 @@
 提供分箱器的基础类和 Mixin
 """
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from typing import List, Dict, Optional, Union, Any
 import re
 import warnings
@@ -266,6 +267,75 @@ def _tree_woebin_with_table_smoothed(binner, dtm, breaks=None, parent=None):
         min_iv_inc=binner.min_iv_inc,
         count_distr_limit=binner.count_distr_limit,
         ensure_monotonic=binner.ensure_monotonic,
+    )
+    out = segments_to_breaks(
+        table.bin_chr, table.is_numeric, seg_bounds,
+        categories=table.categories)
+    return out, table, seg_bounds
+
+
+def _is_tree_binner(binner) -> bool:
+    try:
+        from syriskmodels.scorecard.bins.optimal import TreeOptimBin
+    except Exception:  # pragma: no cover
+        return False
+    return isinstance(binner, TreeOptimBin)
+
+
+def _tree_woebin_with_table_stability(binner, dtm, breaks, parent,
+                                       valid_dtm, spec, special_values):
+    """tree 搜索的 hard / soft 稳定性约束入口（§3.2.2）。
+
+    只对单窗口、未启用 search 期 WOE 平滑的 tree 生效；调用
+    ``kernels.tree_cut_search(..., valid_good/valid_bad, psi_limit,
+    psi_soft, psi_lambda)`` 在候选层过滤/惩罚 PSI。
+    """
+    from syriskmodels.scorecard.core.kernels import (
+        resolve_engine, segments_to_breaks, tree_cut_search)
+
+    table = binner.initial_count_table(dtm, breaks, parent=parent)
+    valid_good = valid_bad = None
+    try:
+        from syriskmodels.scorecard.core.valid import _counts_from_valid
+        v = valid_dtm.reset_index(drop=True)
+        split = binner.dtm_binning_sv(v, special_values)
+        vns = split['ns_dtm']
+        if vns is not None and len(vns) > 0:
+            out_like = pd.DataFrame({
+                'variable': [vns['variable'].iloc[0]] * table.n_bins,
+                'bin': np.asarray([str(x) for x in table.bin_chr], dtype=object),
+                'is_special_values': np.zeros(table.n_bins, dtype=bool),
+                'breaks': np.nan,
+            })
+            info = _counts_from_valid(out_like, vns)
+            valid_good = info['good']
+            valid_bad = info['bad']
+    except Exception:
+        valid_good = valid_bad = None
+
+    psi_limit = float(spec.psi_hard) if spec.psi_mode == 'hard' else None
+    if spec.psi_mode == 'soft':
+        psi_soft = float(spec.psi_soft)
+        psi_lambda = float(spec.psi_lambda)
+    else:
+        psi_soft = None
+        psi_lambda = 0.0
+
+    count = table.count
+    ratios = count / count.sum()
+    engine = resolve_engine(binner.engine, table.n_bins, len(dtm),
+                            bin_num_limit=binner.bin_num_limit)
+    if engine == 'numba':  # pragma: no cover - engine setter 已强制 numpy
+        engine = 'numpy'
+    seg_bounds = tree_cut_search(
+        table.good, table.bad, ratios,
+        epsilon=binner.epsilon,
+        bin_num_limit=binner.bin_num_limit,
+        min_iv_inc=binner.min_iv_inc,
+        count_distr_limit=binner.count_distr_limit,
+        ensure_monotonic=binner.ensure_monotonic,
+        valid_good=valid_good, valid_bad=valid_bad,
+        psi_limit=psi_limit, psi_soft=psi_soft, psi_lambda=psi_lambda,
     )
     out = segments_to_breaks(
         table.bin_chr, table.is_numeric, seg_bounds,
@@ -548,7 +618,9 @@ class WOEBin(ABC):
         breaks: Optional[List] = None,
         special_values: Optional[List] = None,
         max_cate_num: int = 50,
-        replace_blank: Union[float, int] = np.nan
+        replace_blank: Union[float, int] = np.nan,
+        valid_dtm: Optional[Any] = None,
+        valid_spec: Optional[Any] = None,
     ) -> Union[pd.DataFrame, str]:
         """执行分箱
         
@@ -558,6 +630,9 @@ class WOEBin(ABC):
             special_values: 特殊值列表
             max_cate_num: 最大类别数
             replace_blank: 空字符串替换值
+            valid_dtm: 仅 API 层调用；验证集（同 dtm 的 y/variable/value
+                三列）或 ``{window: DataFrame}``。默认 None 时行为不变。
+            valid_spec: ``ValidSpec`` / dict；None 时用默认 ValidSpec。
         
         返回:
             分箱统计 DataFrame 或状态字符串 ('CONST', 'TOO_MANY_VALUES')
@@ -568,6 +643,11 @@ class WOEBin(ABC):
         from syriskmodels.scorecard.utils.validation import _values_are_sortable
 
         user_breaks = breaks is not None
+
+        vspec = None
+        if valid_dtm is not None:
+            from syriskmodels.scorecard.core.valid import ValidSpec as _VS
+            vspec = valid_spec if isinstance(valid_spec, _VS) else _VS.parse(valid_spec)
 
         # 替换空字符串，保持 legacy 语义：'' → np.nan
         dtm = dtm.copy()
@@ -606,11 +686,25 @@ class WOEBin(ABC):
                 bin_ns = self.binning_breaks(dtm_ns, breaks)
             else:
                 # 调用 woebin 方法计算切分点
+                _ctx_set = False
+                if (valid_dtm is not None and vspec is not None
+                        and vspec.enabled and vspec.psi_mode in ('hard', 'soft')):
+                    _wd = (valid_dtm if isinstance(valid_dtm, Mapping)
+                           else {'valid': valid_dtm})
+                    if len(_wd) == 1:
+                        self._valid_search_ctx = {
+                            'valid_dtm': _wd,
+                            'spec': vspec,
+                            'special_values': special_values,
+                        }
+                        _ctx_set = True
                 if _is_woe_smoothed_tree(self):
                     # 独立使用 TreeOptimBin 时也走平滑搜索（search 期 IV 同源）
                     breaks = _tree_woebin_with_table_smoothed(self, dtm_ns)[0]
                 else:
                     breaks = self.woebin(dtm_ns)
+                if _ctx_set:
+                    self.__dict__.pop('_valid_search_ctx', None)
                 bin_ns = self.binning_breaks(dtm_ns, breaks)
 
         # 合并特殊值和非特殊值结果 — 保持与 legacy 一致的 pd.concat(keys=...) 方式
@@ -637,6 +731,13 @@ class WOEBin(ABC):
                     f"woe_spec.min_bin_count={spec.min_bin_count} 只对自动分箱"
                     f"生效；用户 breaks 不自动改，仅告警。小样本箱: {warned}",
                     UserWarning, stacklevel=2)
+        if valid_dtm is not None:
+            from syriskmodels.scorecard.core.valid import apply_valid_gate
+            if vspec.enabled:
+                gated = apply_valid_gate(self, out, dtm, valid_dtm, vspec)
+                if isinstance(gated, str):   # unstable_policy='status'
+                    return gated
+                out = gated
         return out
 
     @classmethod
@@ -993,13 +1094,25 @@ class ComposedWOEBin(WOEBin):
         current_breaks = breaks
         parent = None
 
+        ctx = getattr(self, '_valid_search_ctx', None)
         for i, binner in enumerate(self.bins):
             smoothed_tree = _is_woe_smoothed_tree(binner)
+            stability_tree = (ctx is not None and not smoothed_tree
+                              and _is_tree_binner(binner))
             if i == 0 and current_breaks is None:
                 # 第一个分箱器，无初始切分点
                 if smoothed_tree:
                     current_breaks, table, seg_bounds = (
                         _tree_woebin_with_table_smoothed(binner, dtm))
+                    parent = None if table is None else (table, seg_bounds)
+                elif stability_tree:
+                    vd = ctx['valid_dtm']
+                    if isinstance(vd, Mapping):
+                        vd = next(iter(vd.values()))
+                    current_breaks, table, seg_bounds = (
+                        _tree_woebin_with_table_stability(
+                            binner, dtm, None, None, vd, ctx['spec'],
+                            ctx.get('special_values')))
                     parent = None if table is None else (table, seg_bounds)
                 else:
                     current_breaks = binner.woebin(dtm)
@@ -1011,15 +1124,25 @@ class ComposedWOEBin(WOEBin):
                         _tree_woebin_with_table_smoothed(
                             binner, dtm, breaks=current_breaks, parent=parent))
                     parent = None if table is None else (table, seg_bounds)
+                elif stability_tree:
+                    vd = ctx['valid_dtm']
+                    if isinstance(vd, Mapping):
+                        vd = next(iter(vd.values()))
+                    current_breaks, table, seg_bounds = (
+                        _tree_woebin_with_table_stability(
+                            binner, dtm, current_breaks, parent, vd,
+                            ctx['spec'], ctx.get('special_values')))
+                    parent = None if table is None else (table, seg_bounds)
                 else:
                     with_table = getattr(binner, 'woebin_with_table', None)
-                if (not smoothed_tree) and with_table is not None:
-                    current_breaks, table, seg_bounds = with_table(
-                        dtm, breaks=current_breaks, parent=parent)
-                    parent = None if table is None else (table, seg_bounds)
-                elif not smoothed_tree:
-                    current_breaks = binner.woebin(dtm, breaks=current_breaks)
-                    parent = None
+                    if with_table is not None:
+                        current_breaks, table, seg_bounds = with_table(
+                            dtm, breaks=current_breaks, parent=parent)
+                        parent = None if table is None else (table, seg_bounds)
+                    else:
+                        current_breaks = binner.woebin(
+                            dtm, breaks=current_breaks)
+                        parent = None
 
         # 为 __call__ 的最终 binning_breaks 缓存计数表（同一性校验）
         self._counts_cache = None

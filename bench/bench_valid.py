@@ -43,7 +43,9 @@ from syriskmodels.scorecard import (  # noqa: E402
     woebin_ply,
 )
 
+import warnings
 DEFAULT_OUTPUT = Path(__file__).resolve().parent / 'results' / 'w3_valid_before.json'
+DEFAULT_AFTER_OUTPUT = Path(__file__).resolve().parent / 'results' / 'w3_valid_after.json'
 
 
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
@@ -56,7 +58,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument('--initial-bins', type=int, nargs='+', default=[20, 100])
     p.add_argument('--repeats', type=int, default=3, help='计时次数，默认 3')
     p.add_argument('--warmup', type=int, default=1, help='预热次数，默认 1')
-    p.add_argument('--output', default=str(DEFAULT_OUTPUT))
+    p.add_argument('--output', default=None)
+    p.add_argument('--suite', choices=['before', 'after'], default='before')
     return p.parse_args(argv)
 
 
@@ -126,8 +129,82 @@ def _case(dataset, df, target, features, initial_bins, repeats, warmup):
     }
 
 
+def _after_suite(args):
+    """Phase 3 valid gate 性能（§3.1.7 / §3.2.8）。
+
+    计时 workload：creditcard 50k train + 10k valid（df.sample 固定 seed，只用于
+    计时，不对统计学结论负责）；germancredit 1000 train + 1000 valid（同 df）。
+    """
+    import warnings
+    scenarios = [
+        ('creditcard', ['quantile', 'tree'], 100, 10000),
+        ('creditcard', ['quantile', 'chi2'], 100, 10000),
+        ('germancredit', ['quantile', 'tree'], 20, None),
+    ]
+    cases = []
+    for dataset, methods, ib, valid_n in scenarios:
+        df, meta = load_dataset(
+            dataset, args.creditcard_nrows if dataset == 'creditcard' else None)
+        target = meta['target']
+        features = (default_numeric_variables(df, target, limit=7)
+                    if dataset == 'creditcard' else default_variables(df, target))
+        va = (df.sample(n=int(valid_n), random_state=0).reset_index(drop=True)
+              if valid_n is not None else df)
+        kw = dict(y=target, x=list(features), methods=list(methods),
+                  initial_bins=int(ib), bin_num_limit=5, no_cores=1)
+        modes = {'valid_none': None, 'none': 'none',
+                 'post_merge': 'post_merge', 'hard': 'hard', 'soft': 'soft'}
+        timings = {}
+        for label, mode in modes.items():
+            if mode is None:
+                fn = lambda: woebin(df, **kw)
+            else:
+                spec = {'psi_mode': mode, 'valid_min_rows': 500}
+                fn = (lambda spec=spec: woebin(df, valid=va, valid_spec=spec, **kw))
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore')
+                timings[label] = time_case(fn, repeats=args.repeats,
+                                           warmup=args.warmup)
+        case = {
+            'case_id': (f'{dataset}_rows{len(df)}_vars{len(features)}_'
+                        f'{"+".join(methods)}_ib{ib}_valid_gate'),
+            'dataset': dataset, 'n_train': int(len(df)),
+            'n_valid': int(len(va)), 'n_variables': len(features),
+            'methods': list(methods), 'initial_bins': int(ib),
+            'valid_source': ('df.sample(n=%d, random_state=0) timing workload; '
+                             'overlap allowed, not a statistical evaluation' % len(va)),
+            'timings': timings,
+        }
+        cases.append(case)
+        print(case['case_id'], {k: round(v['median_seconds'], 4)
+                                for k, v in timings.items()})
+    payload = build_payload(
+        suite='w3_valid_after', cases=cases,
+        extra={
+            'recipe': {
+                'creditcard': 'train=50k, valid=10k sample(random_state=0); no_cores=1',
+                'germancredit': 'train=valid=full 1000; no_cores=1',
+                'spec': "valid_spec={'psi_mode': mode, 'valid_min_rows': 500}",
+                'modes': ['valid_none', 'none', 'post_merge', 'hard', 'soft'],
+                'note': 'valid=df 仅用于计时 workload；不是统计评估。',
+            },
+            'budgets': {
+                'creditcard_tree_ib100_gate_le_0_30': 0.30,
+                'germancredit_tree_ib20_gate_le_0_20': 0.20,
+                'post_merge_le_1.3x_W2': True,
+                'hard_le_1.2x_W2_tree_0_111__chi2_0_105': True,
+                'valid_none_within_5pct': True,
+            },
+        })
+    path = write_payload(payload, args.output or str(DEFAULT_AFTER_OUTPUT))
+    print('after written:', path)
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     args = parse_args(argv)
+    if args.suite == 'after':
+        return _after_suite(args)
     cases: List[Dict[str, Any]] = []
     for dataset in args.datasets:
         nrows = args.creditcard_nrows if dataset == 'creditcard' else None
@@ -166,7 +243,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             'args': vars(args),
         },
     )
-    path = write_payload(payload, args.output)
+    path = write_payload(payload, args.output or str(DEFAULT_OUTPUT))
     print(f'\nbaseline written: {path}')
     return 0
 
