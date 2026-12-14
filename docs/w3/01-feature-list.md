@@ -1,7 +1,7 @@
 # W3 功能清单
 
-> **「引入」列**：`W3` = 2026-12 这一批开发线的能力（源码当前 `__version__ == 0.3.1`，
-> 尚未 bump / 发布；发布版本号以 `pyproject.toml` 为准），`W0–W2` = 更早已有。
+> **「引入」列**：`W3` = 2026-12 这一批开发线（0.4.0 正式发布）的能力，
+> 源码当前 `__version__ == 0.4.0`；`W0–W2` = 更早已有。
 > **默认不翻转**：W3 全部新能力都是 **opt-in**，默认路径与 0.3.1 逐位一致；
 > 把默认改成新行为的 Phase 5 留待后续，**本轮没做**。
 
@@ -16,6 +16,7 @@
 | 5 | **确定性变量顺序**（B-15） | 生效（缺陷修复） | `woebin` / `woebin_ply` / `x_variable` | W3 | 去掉 `set` 的交集序：同一输入在不同 `PYTHONHASHSEED` 下输出列序稳定（`x=None` 用 DataFrame 列序；显式 `x` 用用户顺序） |
 | 6 | **混合类型 object 列**（B-16） | 生效（缺陷修复） | `woebin` 的列预处理 | W3 | 只有「唯一值不可排序」的 object 列才转成字符串并 `logging.warn`（带变量名）；`int+float` 这类可排序混合列**不**归一 |
 | 7 | **全好数据 lift 守卫**（B-17） | 生效（缺陷修复） | `binning_format` / `sc_bins_to_df` 路径 | W3 | 全好样本（坏样本为 0）时 `lift` 为 NaN，不再发 `RuntimeWarning`；非空正常数据的 lift 不变 |
+| 7b | **类别列无切点单箱**（B-18） | 生效（缺陷修复） | `woebin(..., methods=[..., 'rule'])` 的类别列无切点路径 | W3 | `binning_breaks` 输出单箱（观测类别按 `str` 排序后用 `'%,%'` 拼接），不再返回空表；`woebin_ply` / `sc_bins_to_df` 可用；数值分支不变 |
 
 ## 2. 建模（`syriskmodels.models`）
 
