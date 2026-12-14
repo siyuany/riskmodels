@@ -12,6 +12,7 @@ import syriskmodels.scorecard as scorecard
 import syriskmodels.stability as stability
 import syriskmodels.utils as utils
 
+from .contrib.config import ScorecardConfig
 from .datasets import load_creditcard, load_germancredit
 from .detector import detect
 from .evaluate import gains_table
@@ -34,6 +35,7 @@ __all__ = [
     'utils', 'detect', 'gains_table', 'ks_score', 'model_eval', 'stepwise_lr',
     'make_scorecard', 'woebin', 'woebin_breaks', 'woebin_plot', 'woebin_ply',
     'woebin_psi', 'stability', 'StabilityConfig', 'compute_stability',
+    'ScorecardConfig',
     'monotonic', 'sample_stats',
     'load_creditcard', 'load_germancredit'
 ]
