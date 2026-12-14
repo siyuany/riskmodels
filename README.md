@@ -1,6 +1,6 @@
 # `syriskmodels` - 风险模型工具库
 
-当前版本 **0.3.1**（与 `pyproject.toml` 的 `project.version`、`src/syriskmodels/__init__.py` 的 `__version__` 一致）。
+当前版本 **0.4.0**（与 `pyproject.toml` 的 `project.version`、`src/syriskmodels/__init__.py` 的 `__version__` 一致）。版本变化见 [CHANGELOG.md](CHANGELOG.md)，升级指引见 [docs/releases/0.4.0.md](docs/releases/0.4.0.md)。
 
 `syriskmodels` 意在提供风险模型开发中常用的函数和算法，目前主要覆盖了以下几类功能：
 
@@ -14,7 +14,7 @@
 
 ## W3 功能概览（默认不翻转）
 
-当前版本 **0.3.1**。W3 新增能力（2026-12 开发线）默认全部 **opt-in**，不改变既有默认行为：
+当前版本 **0.4.0**。W3 新增能力（2026-12 开发线）默认全部 **opt-in**，不改变既有默认行为：
 
 | 能力 | 入口 | 默认 |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ def woebin(dt,
     * 树分箱 `min_iv_inc`: IV 值的相对增量阈值，默认 0.05
     * ChiMerge 分箱 `p`: 相邻分箱独立性检验的 P 值阈值，默认 0.05
 
-> **注意（0.3.1 现状）**：`stop_limit`、`ignore_const_cols`、`ignore_datetime_cols`、`check_cate_num` 是上游 `scorecardpy` 的参数，本项目**未实现**。传入它们不会报错，但也不会产生任何效果（会经 `**kwargs` 被静默接收），不要用来调参。树分箱的停止条件用 `min_iv_inc`，ChiMerge 用 `p`。
+> **注意（现状）**：`stop_limit`、`ignore_const_cols`、`ignore_datetime_cols`、`check_cate_num` 是上游 `scorecardpy` 的参数，本项目**未实现**。传入它们不会报错，但也不会产生任何效果（会经 `**kwargs` 被静默接收），不要用来调参。树分箱的停止条件用 `min_iv_inc`，ChiMerge 用 `p`。
 
 #### 计算后端 `engine`
 

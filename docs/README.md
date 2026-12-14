@@ -1,6 +1,6 @@
 # riskmodels 文档中心
 
-当前版本 **0.3.1**（与 [`pyproject.toml`](../pyproject.toml) 的 `project.version` 及
+当前版本 **0.4.0**（与 [`pyproject.toml`](../pyproject.toml) 的 `project.version` 及
 [`src/syriskmodels/__init__.py`](../src/syriskmodels/__init__.py) 的 `__version__` 一致）。
 
 本目录是 `syriskmodels` 的正式文档入口。**从这里按需要挑一页读**，不用从头看到尾。
@@ -16,6 +16,7 @@
 | 看性能数字与基准来源 | [性能与基线](w3/05-performance.md) · [数据说明](w3/perf-data/README.md) |
 | 直接跑代码 | [示例总览](w3/06-examples.md) · [`w3/examples/`](w3/examples/) |
 | W1/W2 的历史报告 | [`plans/`](plans/) |
+| 本版本改了什么 / 怎么升级 | [0.4.0 发布说明](releases/0.4.0.md) · [CHANGELOG](../CHANGELOG.md) |
 
 ## 文档地图
 
