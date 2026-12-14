@@ -151,8 +151,10 @@ print(report[['variable', 'window', 'status', 'iv_ratio', 'psi',
 | `valid_role` | `'validation'` | 传 `'oot'` → `UserWarning`（与 B-10 同级泄漏） |
 | `unstable_policy` | `'flag'` | `flag`=保留降级后的 DataFrame+报告标 `UNSTABLE`；`status`=该变量返回 `'UNSTABLE'`（`str` 子类，带报告） |
 | `include_special` | `False` | IV 是否计特殊值箱（特殊值不参与合并） |
-| `bootstrap` | `0` | >0：给 IV/PSI 加 bootstrap 置信区间（更慢） |
-| `crossfit` | `0` | >0：另算训练内 K 折 `IV_cf`（不读 valid） |
+| `bootstrap` | `0` | **当前仅保留字段、未实现（no-op）**：#24 最终实现只做 `>=0` 的字段校验，不影响结果 |
+| `crossfit` | `0` | **当前仅保留字段、未实现（no-op）**：#24 最终实现只做 `>=0` 的字段校验，不影响结果 |
+
+> ⚠️ `bootstrap` 与 `crossfit` 是方法学计划中预留的字段：**#24 最终实现未实现对应功能**（只校验字段，no-op）。不要按字段名把它当作可用的置信区间 / 交叉拟合能力；`psi_threshold='auto'` 的校准是另一个已实现的路径（内部固定 200 次、固定种子，不使用这两个字段）。
 
 ### 判据与流程（`joint_gate`）
 
@@ -181,8 +183,8 @@ trend >= trend_min    （或 箱数<3 / trend 不可评估时跳过）
 | --- | --- |
 | `'none'` | 不做 gate、不合并；只出报告（`status` 只可能是 OK/SKIPPED）。要真正确认就**不能**用 none |
 | `'post_merge'`（默认） | 初始 gate 不通过/PSI 高时，先按「最小 max_w PSI → min Σ PSI → tie-break」逐对合并到 ≤psi_soft（或到 `min_bins`）；仍 >psi_hard 强制合并到地板上限；用尽仍不过 → `UNSTABLE` |
-| `'hard'` | 在粗分箱搜索的候选上先要求 `PSI <= psi_hard`（候选被约束），之后仍走 post_merge 兜底 |
-| `'soft'` | 目标函数 `J = IV − λ·max(0, PSI − psi_soft)`（实验；`psi_lambda=0` 等价于 none） |
+| `'hard'` | **候选层约束只对 tree 内核生效**（且 search 期未启用 WOE 平滑；多窗口时内核用第一个窗口做候选约束）：粗分箱搜索候选先要求 `PSI <= psi_hard`。**chi2 没有候选级约束，只走 post_merge 兜底**；此后所有模式仍走 post_merge 兜底 |
+| `'soft'` | **候选级软惩罚同样只对 tree 内核生效**（条件同上）：目标函数 `J = IV − λ·max(0, PSI − psi_soft)`；**chi2 没有候选级惩罚，只走 post_merge 兜底**。实验模式；`psi_lambda=0` 等价于 none |
 
 PSI 的数值一律走 `evaluate.psi`（与监控同一口径，不重写公式）；`psi_threshold='auto'`
 用训练分布 + 验证样本量的 bootstrap 零分布分位校准 `psi_soft`（不读验证标签）。

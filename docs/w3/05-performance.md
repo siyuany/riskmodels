@@ -12,7 +12,7 @@
   0.0088 s（**11.30×**，同文件内同轮 scipy vs vec）。端到端也提速：最差用例
   0.1941 → 0.1006 s（1.93×），默认用例 0.1177 → 0.0975 s（1.21×）。
 - **有代价的改进**：`stepwise_lr(objective='auc_paired')` 是统计质量的改进，不是速度
-  改进——默认 `n_repeats=2` 时比 legacy 慢 9–21%；选 `n_repeats=1` 比 legacy 快
+  改进——推荐配置 `n_repeats=2` 时比 legacy 慢 9–21%（默认 `n_repeats=1`）；选 `n_repeats=1` 比 legacy 快
   （0.45–0.53×）；`beam_width=3` 是 legacy 的 3.1–3.7 倍耗时（都低于 10× 预算）。
 - **WOE 平滑**：在预注册预算内（3/3 场景）；相对「关闭平滑」有 0 到 +16% 的额外成本，
   不是免费午餐；默认 `method='none'` 路径与 0.3.1 逐位一致。
@@ -78,8 +78,8 @@ creditcard→WOE，50000 行，12/30 特征，`max_num_features=6`）。取
 | 30 | auc_paired beam3 | 35.430 | 3.70× | 2780 |
 
 - **是质量改进，不是免费**：`auc_paired` 用重复分层 K 折的配对 AUC 差、Holm 校正、
-  `min_delta=0.001` 地板，换来「更像选信号而不是选噪声」；`n_repeats=2` 的默认配置
-  比 legacy 慢 9–21%（在文档的 ≤3.5× 预算内）。
+  `min_delta=0.001` 地板，换来「更像选信号而不是选噪声」；`n_repeats=2` 的推荐配置
+  比 legacy 慢 9–21%（默认 `n_repeats=1`；在文档的 ≤3.5× 预算内）。
 - `search='beam'` 只在 `objective='auc_paired'` 下生效；`beam_width=1` 与 greedy 等价。
 - 预算（来自计划 §6.3）：R2 ≤3.5× legacy、R1 ≤2×、beam3 ≤10× —— 全部通过。
 - 不要把 `w3_stepwise_before.json` 的 legacy 绝对数与本表比：基准轮次的机器负载不同

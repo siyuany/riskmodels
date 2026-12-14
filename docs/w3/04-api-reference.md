@@ -52,7 +52,7 @@ from syriskmodels.rule import prune_rules, rule_optimize
 `variable, bin, count, count_distr, good, bad, badprob, lift, woe, bin_iv,
 total_iv, breaks, is_special_values`）；常量变量是 `'CONST'`，类别过多是
 `'TOO_MANY_VALUES'`。W3 新增参数：`woe_spec`、`valid`、`valid_spec`（见
-[使用说明 §1](03-usage-guide.md#1-woe-平滑woe_spec)、[§2](03-usage-guide.md#2-验证集感知分箱与稳定性约束valid-valid_spec)）。
+[使用说明 §1](03-usage-guide.md#1-woe-平滑woe_spec)、[§2](03-usage-guide.md#2-验证集感知分箱与稳定性约束valid--valid_spec)）。
 
 `bins[var].attrs` 在 `woe_spec` 非 none 时含 `woe_spec`（生效的 dict）与
 `search_iv`（`'pseudo_count'` / `'legacy'`）。`valid` 相关诊断不写进 bins 的列
@@ -113,7 +113,7 @@ frozen dataclass；校验失败抛 `ValueError`（不是 `ScorecardConfigError`�
 frozen dataclass（18 个字段）。`ValidSpec.parse(value)`：`None`→默认值、`dict`→构造、
 已有实例原样返回；未知字段/非法值 → `ValueError`。`valid=None` 时只校验不生效；
 `psi_mode` 默认 `'post_merge'`（`'none'` 时只出报告、不做 gate / 不合并）。
-字段含义见 [使用说明 §2](03-usage-guide.md#2-验证集感知分箱与稳定性约束valid-valid_spec)。
+字段含义见 [使用说明 §2](03-usage-guide.md#2-验证集感知分箱与稳定性约束valid--valid_spec)。
 
 ### `woebin_valid_report`
 
@@ -122,7 +122,7 @@ frozen dataclass（18 个字段）。`ValidSpec.parse(value)`：`None`→默认�
 ```
 
 返回按 `variable, window` 排序的 DataFrame，列 = `REPORT_COLUMNS`（23 列，见
-[使用说明 §2](03-usage-guide.md#2-验证集感知分箱与稳定性约束valid-valid_spec)）。
+[使用说明 §2](03-usage-guide.md#2-验证集感知分箱与稳定性约束valid--valid_spec)）。
 `report.attrs['spec']` 为规范化 `ValidSpec`；状态枚举 `VALID_REPORT_STATUSES =
 ('OK','COARSENED','UNSTABLE','NO_VALID','SKIPPED')`（从 `syriskmodels.scorecard.core`
 导入；`woebin_valid_report` 由 `syriskmodels.scorecard` 导出）。

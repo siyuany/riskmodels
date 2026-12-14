@@ -160,13 +160,15 @@ def test_examples_run_exit_zero():
 
 
 def _slug(text: str) -> str:
+    # GitHub slugger: lowercase, strip punctuation, then replace every space
+    # one-for-one (consecutive spaces become consecutive hyphens).
     s = text.strip().lower()
     s = re.sub(r'[^\w\s-]', '', s)
-    return re.sub(r'\s+', '-', s)
+    return re.sub(r'\s', '-', s)
 
 
 def test_markdown_links_and_anchors_resolve():
-    md_files = [DOCS / 'README.md'] + sorted(W3.glob('*.md'))
+    md_files = [ROOT / 'README.md', DOCS / 'README.md'] + sorted(W3.glob('*.md'))
     anchors = {}
     for f in md_files:
         a = set()
