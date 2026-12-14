@@ -31,6 +31,15 @@ def _parse_numeric_label(label):
     return m.group(1), m.group(2)
 
 
+def _is_single_bin_marker(breaks) -> bool:
+    """是否为「无切点」标记 ``[-inf, inf]``（仅严格两项，可转 float）。"""
+    try:
+        vals = [float(x) for x in breaks]
+    except (TypeError, ValueError):
+        return False
+    return len(vals) == 2 and vals[0] == float('-inf') and vals[1] == float('inf')
+
+
 def _coalesce_small_bins(binning, threshold, is_numeric=None):
     """把连续的非特殊值小箱与相邻箱合并（``min_bin_count`` / ``drop_empty_bins``）。
 
@@ -831,6 +840,10 @@ class WOEBin(ABC):
         
         返回:
             分箱统计 DataFrame (variable, bin_chr, good, bad)
+
+        类别列无切点时（``breaks`` 为 ``[-inf, inf]`` 无切点标记）：与数值列
+        语义一致，输出单箱而非 0 行空表；``bin_chr`` 为全部观测类别按
+        ``str`` 排序后用 ``'%,%'`` 拼接的标签（B-18）。数值分支不变。
         """
         break_df = self.split_vec_to_df(breaks)
         
@@ -848,6 +861,19 @@ class WOEBin(ABC):
             
             binning = self.binning(dtm, bin_chr)
         else:
+            if _is_single_bin_marker(breaks):
+                # B-18：类别列无切点（RuleOptimBin 返回 [-inf, inf]）时，
+                # 不再用 '-inf'/'inf' 去 merge 类别值（会得到 0 行空表），
+                # 而是与数值分支语义一致：输出一箱，标签为全部观测类别。
+                cats = sorted(dtm['value'].dropna().unique(), key=str)
+                label = '%,%'.join(str(c) for c in cats)
+                tmp = dtm.assign(bin_chr=label)
+                binning = self.binning(tmp, tmp['bin_chr'])
+                binning['bin_chr'] = (
+                    binning['bin_chr'].astype('category')
+                    .cat.set_categories([label], ordered=True))
+                return binning.sort_values(
+                    by='bin_chr').reset_index(drop=True)
             dtm = pd.merge(dtm, break_df, how='left', on='value')
             binning = self.binning(dtm, dtm['bin_chr'])
             # 保持分箱顺序与传入参数一致

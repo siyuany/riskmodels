@@ -1045,7 +1045,8 @@ def test_b17_composed_rule_categorical_no_warning(germancredit_df):
     """B-17：类别列 + RuleOptimBin 无可分切点（真实数据）不再告警。
 
     触发链：RuleOptimBin 返回 [-inf, inf] → 类别列 binning_breaks 的 merge
-    匹配不到 → 空表 → binning_format 标量除。修复后空表仍为空表。
+    匹配不到 → 空表 → binning_format 标量除。B-17 修复后空表仍为空表；
+    B-18 起这同一路径改为单箱（语义跟随 B-18，告警仍不回归）。
     """
     dtm = pd.DataFrame({
         'variable': 'purpose',
@@ -1059,7 +1060,8 @@ def test_b17_composed_rule_categorical_no_warning(germancredit_df):
 
     assert not [w for w in caught if issubclass(w.category, RuntimeWarning)], \
         [str(w.message) for w in caught]
-    assert len(out) == 0
+    assert len(out) == 1
+    assert int(out['count'].sum()) == len(dtm)
 
 
 def test_b17_all_good_nonempty_table_lift_is_nan():
@@ -1291,3 +1293,44 @@ def test_b16_values_are_sortable_classification():
     }
     for vals, expected in cases.items():
         assert _values_are_sortable(pd.Series(vals, dtype=object)) is expected, vals
+
+
+def test_b18_rule_categorical_no_cut_single_bin(germancredit_df):
+    """B-18（修复）：类别列无切点时输出单箱（原先 0 行空表，下游报错）。
+
+    用真实 germancredit 的 purpose（RuleOptimBin 找不到合格切点）走公开
+    ``woebin`` → ``woebin_ply`` / ``sc_bins_to_df`` 全链；并断言确定性标签。
+    """
+    from syriskmodels.scorecard import sc_bins_to_df
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        bins = woebin(germancredit_df, y='creditability', x=['purpose'],
+                      methods=['quantile', 'rule'], initial_bins=20,
+                      no_cores=1)
+    assert not [w for w in caught if issubclass(w.category, RuntimeWarning)], \
+        [str(w.message) for w in caught]
+    out = bins['purpose']
+    assert len(out) == 1
+    assert int(out['count'].iloc[0]) == len(germancredit_df)
+    cats = sorted(pd.unique(germancredit_df['purpose'].dropna()), key=str)
+    expected = '%,%'.join(str(c) for c in cats)
+    assert out['bin'].iloc[0] == expected
+    assert out['breaks'].iloc[0] == expected
+
+    ply = woebin_ply(germancredit_df, bins, value='woe', no_cores=1)
+    assert ply['purpose_woe'].notna().all()
+    woe_df, iv_df = sc_bins_to_df(bins)
+    assert not woe_df.empty and not iv_df.empty
+
+
+def test_b18_numeric_no_cut_unchanged():
+    """B-18 对照：数值列无切点仍是单箱 ``[-inf,inf)``（分支不得误伤）。"""
+    dtm = pd.DataFrame({
+        'variable': ['num_no_cut'] * 20,
+        'y': [0, 1] * 10,
+        'value': np.arange(20, dtype='float64'),
+    })
+    out = QuantileInitBin().binning_breaks(dtm, [-np.inf, np.inf])
+    assert len(out) == 1
+    assert out['bin_chr'].iloc[0] == '[-inf,inf)'
