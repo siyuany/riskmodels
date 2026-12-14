@@ -441,3 +441,20 @@ def test_stability_s15_computes_report_and_writes_monitor(tmp_path, monkeypatch)
     assert payload['suite'] == 'stability'
     assert len(payload['summary']) == len(art.stability.summary)
     assert not (tmp_path / 'dist').exists()
+
+
+def test_stability_s15_base_train_uses_scored_train_subset(tmp_path, monkeypatch):
+    """回归（第 1 轮退回）：base='train' 的 base_df 必须是已打分的训练子集。"""
+    from syriskmodels.stability import StabilityConfig, StabilityReport
+
+    monkeypatch.chdir(tmp_path)
+    stab = StabilityConfig(time_col='Time', n_periods=2, min_period_size=50,
+                           base='train')
+    cfg = _valid_config(
+        output_excel_file=str(tmp_path / 'st.xlsx'), cv=2,
+        binning_kwargs={'no_cores': 1}, plot_dir=None, stability=stab,
+        monitor_output_dir=str(tmp_path / 'monitor_out'),
+    )
+    art = build_scorecard(_make_df(), None, None, None, None, None, config=cfg)
+    assert isinstance(art.stability, StabilityReport)
+    assert len(art.stability.summary) == 2
