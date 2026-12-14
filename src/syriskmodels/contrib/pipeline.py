@@ -225,10 +225,12 @@ def _prepare_train_woe(train: pd.DataFrame, bins, selected, target: str) -> pd.D
     return train_X
 
 
-def run_stepwise(train: pd.DataFrame, bins, selected, target: str, cfg: ScorecardConfig):
+def run_stepwise(train: pd.DataFrame, bins, selected, target: str, cfg: ScorecardConfig,
+                 *, train_woe: pd.DataFrame | None = None):
     """S7：逐步回归；返回带 ``_woe`` 后缀的入选变量。"""
     selected = list(selected)
-    train_X = _prepare_train_woe(train, bins, selected, target)
+    train_X = (train_woe if train_woe is not None
+               else _prepare_train_woe(train, bins, selected, target))
     x_cols = [f + '_woe' for f in selected]
 
     if cfg.cv is None:
@@ -279,6 +281,13 @@ def fine_tune_glm(train_woe: pd.DataFrame, selected, target: str,
     else:
         logging.warn('build_scorecard: 精调达到 max_finetune_rounds=%s 上限，'
                      '继续使用当前模型', limit)
+        # cap 命中时最后一轮可能刚删掉一个变量：此时 lr_model_result 是
+        # 删除前的模型，和 selected 不一致。用最终 selected 重新 fit 一次，
+        # 保证返回的 (model_result, selected) 形状一致。
+        X = sm.add_constant(train_woe[selected].copy())
+        lr_model_result = sm.GLM(
+            endog=train_woe[target], exog=X, family=sm.families.Binomial()
+        ).fit()
 
     return lr_model_result, tuple(selected)
 
@@ -368,6 +377,10 @@ def run_swap(df_scored: pd.DataFrame, cfg: ScorecardConfig) -> dict[str, pd.Data
     """S14：swap 分析（compare_model_fields 为空则返回空 dict）。"""
     out: dict[str, pd.DataFrame] = {}
     for model in (cfg.compare_model_fields or ()):
+        if model not in df_scored.columns:
+            logging.warn('build_scorecard: compare_model_fields 中的列不存在，'
+                         '已跳过该对比模型: %s', model)
+            continue
         logging.info('新模型 vs %s', model.upper())
         swap_tbl = swap_analysis_simple(
             df_scored,
@@ -429,11 +442,12 @@ def run_pipeline(df: pd.DataFrame, cfg: ScorecardConfig, *,
         split.consistency, bins, selected_iv, cfg.target,
         consistency_fn=consistency_fn)
     steps['trend_consistency'] = selected_trend
-    # S7
-    selected_step = run_stepwise(split.train, bins, selected_trend, cfg.target, cfg)
+    # S7（train_woe 只构造一次：run_stepwise 复用，避免重复 woebin_ply）
+    train_X = _prepare_train_woe(split.train, bins, selected_trend, cfg.target)
+    selected_step = run_stepwise(split.train, bins, selected_trend, cfg.target, cfg,
+                                 train_woe=train_X)
     steps['stepwise'] = selected_step
 
-    train_X = _prepare_train_woe(split.train, bins, selected_trend, cfg.target)
     # S8
     model_result, selected_final = fine_tune_glm(
         train_X, selected_step, cfg.target, cfg)

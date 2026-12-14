@@ -375,3 +375,31 @@ def test_report_write_excel_and_write_woe_plots(tmp_path, monkeypatch):
     assert write_woe_plots(art.bins, art.selected_variables, None) == ()
     paths = write_woe_plots(art.bins, art.selected_variables, tmp_path / 'plots')
     assert paths and all(p.exists() for p in paths)
+
+
+def test_max_finetune_rounds_cap_refits_consistent_model(tmp_path, monkeypatch):
+    """回归（第 1 轮退回）：cap 命中后用最终 selected 重新拟合，模型/selected 一致。"""
+    monkeypatch.chdir(tmp_path)
+    cfg = _valid_config(
+        output_excel_file=str(tmp_path / 'cap.xlsx'), cv=2,
+        binning_kwargs={'no_cores': 1}, max_finetune_rounds=1, plot_dir=None,
+    )
+    art = build_scorecard(_make_df(), None, None, None, None, None, config=cfg)
+    assert len(art.selected_variables) >= 1
+    assert list(art.model_result.params.index) == ['const', *art.selected_variables]
+    assert art.model_result.params.shape[0] == len(art.selected_variables) + 1
+    assert art.scored_sample['prob'].notna().all()
+
+
+def test_run_swap_skips_missing_compare_column(tmp_path, monkeypatch, caplog):
+    """回归（第 1 轮退回）：compare_model_fields 缺失列 → logging.warn 并跳过。"""
+    import logging as stdlogging
+
+    monkeypatch.chdir(tmp_path)
+    with caplog.at_level(stdlogging.WARNING):
+        art = build_scorecard(
+            _make_df(), **_run_kwargs(tmp_path, compare_model_fields=['no_such_col']))
+    assert art.swap == {}
+    assert any('no_such_col' in r.getMessage() for r in caplog.records)
+    wb = openpyxl.load_workbook(tmp_path / 'sc.xlsx', read_only=True)
+    assert 'Swap分析' not in wb.sheetnames
