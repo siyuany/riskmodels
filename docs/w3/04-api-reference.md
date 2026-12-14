@@ -42,7 +42,9 @@ from syriskmodels.rule import prune_rules, rule_optimize
 
 ### `woebin`
 
-<!-- WOEBIN_SIGNATURE_TODO -->
+```python
+(dt: pandas.DataFrame, y: Union[str, List[str]], x: Union[str, List[str], NoneType] = None, var_skip: Union[str, List[str], NoneType] = None, breaks_list: Optional[Dict[str, List]] = None, special_values: Union[List, Dict[str, List], NoneType] = None, positive: Union[int, float] = 1, no_cores: Optional[int] = 1, methods: Optional[List[Union[str, type]]] = None, max_cate_num: int = 50, replace_blank: Union[float, int] = nan, parallel_timeout: Optional[float] = None, woe_spec: Union[dict, syriskmodels.scorecard.core.valid.WOESpec, NoneType] = None, **kwargs) -> Dict[str, Union[pandas.DataFrame, str]]
+```
 
 返回 `Dict[str, DataFrame | str]`：每个变量一张分箱表（13 列：
 `variable, bin, count, count_distr, good, bad, badprob, lift, woe, bin_iv,

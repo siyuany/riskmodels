@@ -472,8 +472,8 @@ Fisher 2×2 检验在 rule 分箱里**默认**走向量化 `vec`（无参数）�
 - **不要**在 worktree 里 `pip install -e .`：共享 venv（`~/.venvs/jep`）的 `.pth`
   只有一行，会把所有 worktree 指到最后一个安装。
 - worktree 第一次进入需补 `test/*.csv.gz` 软链（指向主工作树的 `data/`）。
-- 详见根 [`GIT_WORKFLOW.md`](../GIT_WORKFLOW.md) 与
-  [`AGENTS.md`](../AGENTS.md) §3。
+- 详见根 [`GIT_WORKFLOW.md`](../../GIT_WORKFLOW.md) 与
+  [`AGENTS.md`](../../AGENTS.md) §3。
 
 ---
 

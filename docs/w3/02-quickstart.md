@@ -7,7 +7,7 @@
 ## 1. 环境
 
 项目要求 Python ≥ 3.11，统一使用仓库约定的 `~/.venvs/jep` 虚拟环境（见根
-[`AGENTS.md`](../AGENTS.md) §2）：
+[`AGENTS.md`](../../AGENTS.md) §2）：
 
 ```bash
 cd /Users/siyuan/Documents/projects/riskmodels
@@ -18,7 +18,7 @@ cd /Users/siyuan/Documents/projects/riskmodels
 > 在 worktree 里开发时，`pyproject.toml` 已设置 `pythonpath = ["src"]`，`pytest` 会优先导入
 > 本 worktree 的 `src/`。直接用 `python -c "import syriskmodels"` 仍会走主工作树的
 > editable 安装（.pth 是绝对路径），自检请用 pytest 用例或 `PYTHONPATH=src`（见
-> [`GIT_WORKFLOW.md`](../GIT_WORKFLOW.md) §3）。
+> [`GIT_WORKFLOW.md`](../../GIT_WORKFLOW.md) §3）。
 
 ## 2. 第一个例子：分箱 + WOE 替换
 
