@@ -10,7 +10,11 @@ htmlcov/
 .vscode/
 .idea/
 .DS_Store
-docs/
+# 正式文档入库；本地资料/草稿继续忽略
+docs/references/
+docs/spikes/
+docs/spikes_ivratio/
+docs/superpowers/
 plans/
 .sisyphus/
 pytest.ini

@@ -1,0 +1,402 @@
+{
+  "suite": "w3_valid_before",
+  "generated_at": "2026-12-14T11:08:19+00:00",
+  "command": "bench_valid.py --repeats 3 --warmup 1 --output bench/results/w3_valid_before.json",
+  "environment": {
+    "python": "3.12.13",
+    "python_implementation": "CPython",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "mp_start_method": "spawn",
+    "pandas": "3.0.6",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "statsmodels": "0.15.0",
+    "pyarrow": "25.0.1",
+    "pythonhashseed": "0"
+  },
+  "no_cores": 1,
+  "cases": [
+    {
+      "case_id": "creditcard_rows50000_vars7_quantile+tree_ib20_lim5_validscan",
+      "dataset": "creditcard",
+      "n_rows": 50000,
+      "n_train": 50000,
+      "n_valid": 50000,
+      "n_variables": 7,
+      "variables": [
+        "Time",
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "target": "Class",
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "initial_bins": 20,
+      "bin_num_limit": 5,
+      "valid_source": "same_rows_as_train_for_workload_only",
+      "valid_scan_note": "同一行集只用于计时；不代表方法学上的 train/valid 切分，不用于 PSI/IV 结论",
+      "n_bins_total": 26,
+      "timing": {
+        "seconds": [
+          0.153018,
+          0.15227,
+          0.168829
+        ],
+        "median_seconds": 0.153018,
+        "min_seconds": 0.15227,
+        "max_seconds": 0.168829,
+        "stdev_seconds": 0.009352,
+        "repeats": 3,
+        "warmup": 1
+      },
+      "components": {
+        "binning": {
+          "seconds": [
+            0.093073,
+            0.094941,
+            0.095
+          ],
+          "median_seconds": 0.094941,
+          "min_seconds": 0.093073,
+          "max_seconds": 0.095,
+          "stdev_seconds": 0.001096,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "valid_scan": {
+          "seconds": [
+            0.061323,
+            0.062101,
+            0.060973
+          ],
+          "median_seconds": 0.061323,
+          "min_seconds": 0.060973,
+          "max_seconds": 0.062101,
+          "stdev_seconds": 0.000577,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "valid_apply": {
+          "seconds": [
+            0.062898,
+            0.06778,
+            0.066369
+          ],
+          "median_seconds": 0.066369,
+          "min_seconds": 0.062898,
+          "max_seconds": 0.06778,
+          "stdev_seconds": 0.002513,
+          "repeats": 3,
+          "warmup": 1
+        }
+      }
+    },
+    {
+      "case_id": "creditcard_rows50000_vars7_quantile+tree_ib100_lim5_validscan",
+      "dataset": "creditcard",
+      "n_rows": 50000,
+      "n_train": 50000,
+      "n_valid": 50000,
+      "n_variables": 7,
+      "variables": [
+        "Time",
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "target": "Class",
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "initial_bins": 100,
+      "bin_num_limit": 5,
+      "valid_source": "same_rows_as_train_for_workload_only",
+      "valid_scan_note": "同一行集只用于计时；不代表方法学上的 train/valid 切分，不用于 PSI/IV 结论",
+      "n_bins_total": 29,
+      "timing": {
+        "seconds": [
+          0.162364,
+          0.162671,
+          0.162178
+        ],
+        "median_seconds": 0.162364,
+        "min_seconds": 0.162178,
+        "max_seconds": 0.162671,
+        "stdev_seconds": 0.000249,
+        "repeats": 3,
+        "warmup": 1
+      },
+      "components": {
+        "binning": {
+          "seconds": [
+            0.112506,
+            0.112212,
+            0.111774
+          ],
+          "median_seconds": 0.112212,
+          "min_seconds": 0.111774,
+          "max_seconds": 0.112506,
+          "stdev_seconds": 0.000369,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "valid_scan": {
+          "seconds": [
+            0.060454,
+            0.063308,
+            0.058179
+          ],
+          "median_seconds": 0.060454,
+          "min_seconds": 0.058179,
+          "max_seconds": 0.063308,
+          "stdev_seconds": 0.00257,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "valid_apply": {
+          "seconds": [
+            0.065999,
+            0.064707,
+            0.0646
+          ],
+          "median_seconds": 0.064707,
+          "min_seconds": 0.0646,
+          "max_seconds": 0.065999,
+          "stdev_seconds": 0.000778,
+          "repeats": 3,
+          "warmup": 1
+        }
+      }
+    },
+    {
+      "case_id": "germancredit_rows1000_vars20_quantile+tree_ib20_lim5_validscan",
+      "dataset": "germancredit",
+      "n_rows": 1000,
+      "n_train": 1000,
+      "n_valid": 1000,
+      "n_variables": 20,
+      "variables": [
+        "status.of.existing.checking.account",
+        "duration.in.month",
+        "credit.history",
+        "purpose",
+        "credit.amount",
+        "savings.account.and.bonds",
+        "present.employment.since",
+        "installment.rate.in.percentage.of.disposable.income",
+        "personal.status.and.sex",
+        "other.debtors.or.guarantors",
+        "present.residence.since",
+        "property",
+        "age.in.years",
+        "other.installment.plans",
+        "housing",
+        "number.of.existing.credits.at.this.bank",
+        "job",
+        "number.of.people.being.liable.to.provide.maintenance.for",
+        "telephone",
+        "foreign.worker"
+      ],
+      "target": "creditability",
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "initial_bins": 20,
+      "bin_num_limit": 5,
+      "valid_source": "same_rows_as_train_for_workload_only",
+      "valid_scan_note": "同一行集只用于计时；不代表方法学上的 train/valid 切分，不用于 PSI/IV 结论",
+      "n_bins_total": 58,
+      "timing": {
+        "seconds": [
+          0.278064,
+          0.253097,
+          0.252366
+        ],
+        "median_seconds": 0.253097,
+        "min_seconds": 0.252366,
+        "max_seconds": 0.278064,
+        "stdev_seconds": 0.01463,
+        "repeats": 3,
+        "warmup": 1
+      },
+      "components": {
+        "binning": {
+          "seconds": [
+            0.159762,
+            0.141595,
+            0.141093
+          ],
+          "median_seconds": 0.141595,
+          "min_seconds": 0.141093,
+          "max_seconds": 0.159762,
+          "stdev_seconds": 0.010637,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "valid_scan": {
+          "seconds": [
+            0.118653,
+            0.11856,
+            0.118686
+          ],
+          "median_seconds": 0.118653,
+          "min_seconds": 0.11856,
+          "max_seconds": 0.118686,
+          "stdev_seconds": 6.5e-05,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "valid_apply": {
+          "seconds": [
+            0.080789,
+            0.080407,
+            0.082236
+          ],
+          "median_seconds": 0.080789,
+          "min_seconds": 0.080407,
+          "max_seconds": 0.082236,
+          "stdev_seconds": 0.000965,
+          "repeats": 3,
+          "warmup": 1
+        }
+      }
+    },
+    {
+      "case_id": "germancredit_rows1000_vars20_quantile+tree_ib100_lim5_validscan",
+      "dataset": "germancredit",
+      "n_rows": 1000,
+      "n_train": 1000,
+      "n_valid": 1000,
+      "n_variables": 20,
+      "variables": [
+        "status.of.existing.checking.account",
+        "duration.in.month",
+        "credit.history",
+        "purpose",
+        "credit.amount",
+        "savings.account.and.bonds",
+        "present.employment.since",
+        "installment.rate.in.percentage.of.disposable.income",
+        "personal.status.and.sex",
+        "other.debtors.or.guarantors",
+        "present.residence.since",
+        "property",
+        "age.in.years",
+        "other.installment.plans",
+        "housing",
+        "number.of.existing.credits.at.this.bank",
+        "job",
+        "number.of.people.being.liable.to.provide.maintenance.for",
+        "telephone",
+        "foreign.worker"
+      ],
+      "target": "creditability",
+      "methods": [
+        "quantile",
+        "tree"
+      ],
+      "initial_bins": 100,
+      "bin_num_limit": 5,
+      "valid_source": "same_rows_as_train_for_workload_only",
+      "valid_scan_note": "同一行集只用于计时；不代表方法学上的 train/valid 切分，不用于 PSI/IV 结论",
+      "n_bins_total": 62,
+      "timing": {
+        "seconds": [
+          0.266307,
+          0.271667,
+          0.270992
+        ],
+        "median_seconds": 0.270992,
+        "min_seconds": 0.266307,
+        "max_seconds": 0.271667,
+        "stdev_seconds": 0.002919,
+        "repeats": 3,
+        "warmup": 1
+      },
+      "components": {
+        "binning": {
+          "seconds": [
+            0.139029,
+            0.138836,
+            0.146842
+          ],
+          "median_seconds": 0.139029,
+          "min_seconds": 0.138836,
+          "max_seconds": 0.146842,
+          "stdev_seconds": 0.004568,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "valid_scan": {
+          "seconds": [
+            0.148353,
+            0.116779,
+            0.118024
+          ],
+          "median_seconds": 0.118024,
+          "min_seconds": 0.116779,
+          "max_seconds": 0.148353,
+          "stdev_seconds": 0.017881,
+          "repeats": 3,
+          "warmup": 1
+        },
+        "valid_apply": {
+          "seconds": [
+            0.080631,
+            0.080533,
+            0.080592
+          ],
+          "median_seconds": 0.080592,
+          "min_seconds": 0.080533,
+          "max_seconds": 0.080631,
+          "stdev_seconds": 4.9e-05,
+          "repeats": 3,
+          "warmup": 1
+        }
+      }
+    }
+  ],
+  "recipe": {
+    "valid_source": "same_rows_as_train_for_workload_only",
+    "nvalid_note": "valid 与 train 同行集仅用于隔离扫描成本；不是统计评估；真正的切分在后续卡",
+    "creditcard_features": "default_numeric_variables(limit=7)",
+    "germancredit_features": "default_variables (all 20)",
+    "methods": [
+      "quantile",
+      "tree"
+    ],
+    "bin_num_limit": 5,
+    "valid_scan_impl": "woebin(valid, breaks_list=woebin_breaks(bins))",
+    "valid_apply_impl": "woebin_ply(valid, bins, value='bin')",
+    "combined_impl": "woebin(train) + woebin_breaks + woebin(valid, breaks_list)"
+  },
+  "args": {
+    "datasets": [
+      "creditcard",
+      "germancredit"
+    ],
+    "creditcard_nrows": 50000,
+    "initial_bins": [
+      20,
+      100
+    ],
+    "repeats": 3,
+    "warmup": 1,
+    "output": "bench/results/w3_valid_before.json"
+  }
+}
