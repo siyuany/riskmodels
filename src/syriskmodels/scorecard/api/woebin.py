@@ -75,16 +75,20 @@ def woebin(
 
             - ``initial_bins`` (int): 细分箱的数量，默认 20
             - ``bin_num_limit`` (int): 最终分箱的最大数量（不含特殊值），默认 5
-            - ``count_distr_limit`` (float): 分箱样本占总样本最小比例，默认 0.05
-            - ``stop_limit`` (float): 分箱停止条件阈值，默认 0.05
+            - ``count_distr_limit`` (float): 分箱样本占总样本最小比例，默认 0.02
+            - ``min_iv_inc`` (float): 树分箱的停止条件，IV 值的相对增量阈值，
+              默认 0.05
+            - ``p`` (float): ChiMerge 分箱的停止条件，相邻分箱独立性检验的
+              P 值阈值，默认 0.05（与树分箱的 ``min_iv_inc`` 是两个不同的
+              参数名，不能混用）
             - ``ensure_monotonic`` (bool): 是否保证单调性（仅树分箱），默认 False
 
     返回:
         Dict[str, Union[pd.DataFrame, str]]，key 为变量名，value 为:
 
-        - pd.DataFrame: 分箱结果，包含 variable, bin, bin_chr, count,
-          count_distr, good, bad, badprob, woe, bin_iv, total_iv,
-          breaks, is_special_values 等列
+        - pd.DataFrame: 分箱结果，包含 variable, bin, count, count_distr,
+          good, bad, badprob, lift, woe, bin_iv, total_iv, breaks,
+          is_special_values 等列
         - ``'CONST'``: 常量变量（被跳过）
         - ``'TOO_MANY_VALUES'``: 类别过多（被跳过）
 
@@ -92,7 +96,7 @@ def woebin(
         >>> from syriskmodels.scorecard import woebin, sc_bins_to_df
         >>> bins = woebin(df, y='target', x=['age', 'income'],
         ...              methods=['quantile', 'tree'],
-        ...              bin_num_limit=5, count_distr_limit=0.05)
+        ...              bin_num_limit=5, count_distr_limit=0.02)
         >>> woe_df, iv_df = sc_bins_to_df(bins)
     """
     if methods is None:
