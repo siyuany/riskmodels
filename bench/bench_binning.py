@@ -74,6 +74,10 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         '--max-variables', type=int, default=None,
         help='数值型变量个数上限（与 --numeric-only 搭配）',
     )
+    parser.add_argument(
+        '--lift', type=float, default=None,
+        help='RuleOptimBin 的 lift 阈值（透传给 woebin 的 kwargs；不传则用默认 3）',
+    )
     parser.add_argument('--repeats', type=int, default=3, help='计时次数，默认 3')
     parser.add_argument('--warmup', type=int, default=1, help='预热次数，默认 1')
     parser.add_argument(
@@ -92,6 +96,7 @@ def build_cases(args: argparse.Namespace) -> List[Dict[str, Any]]:
             'methods': list(args.methods),
             'initial_bins': initial_bins,
             'bin_num_limit': args.bin_num_limit,
+            'lift': args.lift,
         })
     return cases
 
@@ -137,10 +142,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             f"_{'+'.join(spec['methods'])}"
             f"_ib{spec['initial_bins']}"
             f"_lim{spec['bin_num_limit']}"
+            + (f"_lift{spec['lift']}" if spec['lift'] is not None else "")
         )
         shape: Dict[str, Any] = {}
 
         def run_binning() -> Dict[str, Any]:
+            extra = {} if spec.get('lift') is None else {'lift': spec['lift']}
             return woebin(
                 df,
                 y=target,
@@ -149,6 +156,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 initial_bins=spec['initial_bins'],
                 bin_num_limit=spec['bin_num_limit'],
                 no_cores=1,
+                **extra,
             )
 
         def capture(bins: Dict[str, Any]) -> None:
@@ -179,6 +187,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             'methods': list(spec['methods']),
             'initial_bins': spec['initial_bins'],
             'bin_num_limit': spec['bin_num_limit'],
+            'lift': spec.get('lift'),
             'no_cores': 1,
             'timing': timing,
             'per_variable_seconds': per_variable_seconds(
