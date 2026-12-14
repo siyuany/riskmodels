@@ -17,6 +17,7 @@
 | `w3_rule_fisher_after.json` | `bench/results/w3_rule_fisher_after.json` | Fisher 向量化改后（vec 路径） | `1f00ef42cee7eacc` |
 | `w3_woe_smoothing_after.json` | `bench/results/w3_woe_smoothing_after.json` | WOE 平滑（smoothed vs off / W2 基线） | `76eae208d806d4f4` |
 | `w3_valid_before.json` | `bench/results/w3_valid_before.json` | valid gate 改前（#16 基线） | `8266ebd550bf989a` |
+| `w3_valid_after.json` | `bench/results/w3_valid_after.json` | valid gate / psi_mode 各模式耗时（#24） | `517c9936fafb0de8` |
 
 ## 取数规则（读数字前先看）
 

@@ -87,6 +87,23 @@ creditcard→WOE，50000 行，12/30 特征，`max_num_features=6`）。取
 
 ![stepwise 耗时对比](assets/perf-stepwise.svg)
 
+### 4.1 valid gate / psi_mode 的代价（#24）
+
+来源：`perf-data/w3_valid_after.json` 的 `cases[].timings.*.median_seconds`；
+`valid_none` = `valid=None`；`none`/`post_merge`/`hard`/`soft` 为 `psi_mode` 四种模式
+（都是传了 valid 的耗时；`valid_source` 备注为耗时负载、允许重叠，不是统计验证）。
+
+| case | valid_none | none | post_merge | hard | soft | post_merge / valid_none |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| creditcard tree ib100（7 变量） | 0.103511 | 0.114965 | 0.114314 | 0.128126 | 0.133154 | 1.104× |
+| creditcard chi2 ib100（7 变量） | 0.107900 | 0.119697 | 0.121815 | 0.121943 | 0.118030 | 1.129× |
+| germancredit tree ib20（20 变量） | 0.137917 | 0.162806 | 0.162716 | 0.173535 | 0.173957 | 1.180× |
+
+- `budget_checks` 9/9 为 true（valid gate ≤0.30/0.20s；valid_none 不慢于 W2；
+  post_merge ≤1.3× W2；hard ≤1.2× W2）。
+- 结论：valid gate 是**显式 opt-in 的成本**（post_merge 约 1.10–1.18× valid=None，
+  hard/soft 更贵）；valid=None 的默认路径仍与老结果逐位一致。
+
 ## 5. WOE 平滑（#22）
 
 来源：`perf-data/w3_woe_smoothing_after.json` 的 `summary` 与 `budgets`。`repeats` 为
