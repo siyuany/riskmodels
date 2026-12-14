@@ -34,10 +34,12 @@
 行 ``[b_i, b_{i+1})``（行序 = legacy ``initial_binning`` 输出行序：数值型
 区间升序、类别型 badprob 降序）。
 """
+import math
 from typing import List
 
 import numpy as np
 import pandas as pd
+from scipy.special import gammaln, logsumexp
 
 import syriskmodels.logging as logging
 
@@ -468,6 +470,95 @@ def chi2_merge_search(
 # Rule 内核
 # --------------------------------------------------------------------------- #
 
+#: 2×2 Fisher two-sided 的“概率并列”宽容度。scipy 用 1+1e-14；lgamma 的
+#: 消去误差 ~1e-13，沿用 1e-10（#11 spike 的实测取值）。
+_FISHER_GAMMA = 1.0 + 1e-10
+_FISHER_LOG_GAMMA = math.log(_FISHER_GAMMA)
+_FISHER_K_SD = 20.0
+_FISHER_TAIL_P = 1e-4
+
+
+def _fisher_logpmf(x, r1, c1, n):
+    """超几何 pmf 的对数（lgamma）；x 可广播，r1/c1/n 标量或同形数组。"""
+    c2 = n - c1
+    return (gammaln(c1 + 1) - gammaln(x + 1) - gammaln(c1 - x + 1)
+            + gammaln(c2 + 1) - gammaln(r1 - x + 1) - gammaln(c2 - r1 + x + 1)
+            - (gammaln(n + 1) - gammaln(r1 + 1) - gammaln(n - r1 + 1)))
+
+
+def _fisher_two_sided_one(a, b, c, d):
+    """完整支撑的 two-sided p（尾部回退用；与 scipy 一致到 ~1e-12）。"""
+    r1, c1, n = a + b, a + c, a + b + c + d
+    lo, hi = max(0, r1 - (b + d)), min(r1, c1)
+    xs = np.arange(lo, hi + 1, dtype=np.int64)
+    lp = _fisher_logpmf(xs, r1, c1, n)
+    lw = lp - lp.max()
+    logp = logsumexp(lw[lw <= lw[a - lo] + _FISHER_LOG_GAMMA]) - logsumexp(lw)
+    return float(min(np.exp(min(logp, 0.0)), 1.0))
+
+
+def _fisher_two_sided_vec(good_left, bad_left, good_right, bad_right):
+    """2×2 超几何精确检验（two-sided）的向量化实现（W3 Phase 3）。
+
+    输入是长度 k 的一维整数数组，对应 2×2 表
+    ``[[good_left, bad_left], [good_right, bad_right]]``；
+    返回长度 k 的 p 值（float64）。
+
+    与 ``scipy.stats.fisher_exact(..., alternative='two-sided')`` 同口径：
+    退化表（任一行/列和为 0）→ 1.0；否则 p = Σ{pmf(x) ≤ pmf(a)·(1+1e-10)}。
+    实现：logpmf 用 lgamma；先取 mode±20sd 窗口归一化求和；观测值出窗
+    或 p<1e-4 时回退完整支撑（#11 spike 的两条修正，见
+    docs/plans/w3-rule-mining.md §3.2.3 的 5/5b）。
+    """
+    a = np.asarray(good_left, dtype=np.int64).ravel()
+    b = np.asarray(bad_left, dtype=np.int64).ravel()
+    c = np.asarray(good_right, dtype=np.int64).ravel()
+    d = np.asarray(bad_right, dtype=np.int64).ravel()
+    k = a.size
+    out = np.ones(k)
+    if k == 0:
+        return out
+    r1 = a + b
+    r2 = c + d
+    c1 = a + c
+    c2 = b + d
+    n = r1 + r2
+    ok = (r1 > 0) & (r2 > 0) & (c1 > 0) & (c2 > 0)
+    if not ok.any():
+        return out
+    i = np.flatnonzero(ok)
+    aa, r1i, c1i, c2i, ni = a[i], r1[i], c1[i], c2[i], n[i]
+    lo = np.maximum(0, r1i - c2i)
+    hi = np.minimum(r1i, c1i)
+    mode = ((c1i + 1) * (r1i + 1)) // (ni + 2)
+    pr = c1i / ni
+    var = r1i * pr * (1 - pr) * (ni - r1i) / (ni - 1)
+    sd = np.sqrt(np.maximum(var, 0.0))
+    W = np.ceil(_FISHER_K_SD * sd).astype(np.int64) + 5
+    away = (aa < mode - W) | (aa > mode + W)   # 出窗 → 完整支撑（#11）
+    xlo = np.where(away, lo, np.maximum(lo, mode - W))
+    xhi = np.where(away, hi, np.minimum(hi, mode + W))
+    size = (xhi - xlo + 1).astype(np.int64)
+    L = int(size.max())
+    j = np.arange(L)[None, :]
+    valid = j < size[:, None]
+    xs = np.where(valid, xlo[:, None] + j, xlo[:, None])
+    lp = _fisher_logpmf(xs, r1i[:, None], c1i[:, None], ni[:, None])
+    lp = np.where(valid, lp, -np.inf)
+    m = lp.max(axis=1, keepdims=True)
+    lw = lp - m
+    ltot = logsumexp(lw, axis=1)
+    lpa = lw[np.arange(len(i)), np.clip(aa - xlo, 0, L - 1)]
+    mask = valid & (lw <= (lpa + _FISHER_LOG_GAMMA)[:, None])
+    logp = logsumexp(np.where(mask, lw, -np.inf), axis=1) - ltot
+    pv = np.exp(np.minimum(logp, 0.0))
+    out[i] = np.minimum(pv, 1.0)
+    for jj in np.flatnonzero(out < _FISHER_TAIL_P):
+        out[jj] = _fisher_two_sided_one(int(a[jj]), int(b[jj]),
+                                        int(c[jj]), int(d[jj]))
+    return out
+
+
 def rule_cut_search(
     good: np.ndarray,
     bad: np.ndarray,
@@ -477,6 +568,7 @@ def rule_cut_search(
     min_hit_samples: int,
     p_threshold: float,
     direction: str,
+    fisher_backend: str = 'vec',
 ):
     """RuleOptimBin 最优切点 + 监控分箱搜索的向量化精确等价实现。
 
@@ -491,7 +583,8 @@ def rule_cut_search(
     * 前置门（与 legacy 短路顺序等价）：
       direction='bad' → ``any(lift > min_lift)``；'good' → ``any(lift <
       min_lift)``；且 ``min(count_left, count_right) > min_hit_samples``；
-      **只有通过前置门的候选才调用 ``scipy.stats.fisher_exact``**
+      **只有通过前置门的候选才做 Fisher 检验**（默认走 :func:`_fisher_two_sided_vec`；
+      ``fisher_backend='scipy'`` 时逐候选调 ``scipy.stats.fisher_exact``）
       （输入 [[g_l,b_l],[g_r,b_r]]，pvalue < p_threshold 才保留度量，
       否则度量置 0 —— legacy 门失败时把两行 foil 置 0，max=0 等价）；
     * 择优：度量最大者；并列取最小 idx（legacy 稳定排序等价）；
@@ -508,10 +601,14 @@ def rule_cut_search(
       ``cum <= max(1 - reject_ratio - 0.05, 0)`` 的索引，无解 → -inf
       （浮点运算次序与 legacy 表达式逐步一致）。
 
+    ``fisher_backend``：'vec'（默认）走本模块的向量化 two-sided 实现
+    :func:`_fisher_two_sided_vec`（与 scipy 数值等价，容差见
+    docs/plans/w3-rule-mining.md §6.2）；'scipy' 保留原逐候选
+    ``scipy.stats.fisher_exact`` 路径，供 A/B 与回退。
+
     返回:
         ``(best_cut_idx, monitor_cut_idx)``；无可分箱切点时返回 ``None``。
     """
-    from scipy.stats import fisher_exact
 
     good = np.asarray(good, dtype='int64')
     bad = np.asarray(bad, dtype='int64')
@@ -554,13 +651,25 @@ def rule_cut_search(
     pre_gate = lift_cond & count_gate
 
     metric = np.zeros(n - 1, dtype='float64')
-    for c in np.flatnonzero(pre_gate):
-        # 与 legacy 相同的 fisher_exact 调用（仅前置门通过的候选）
-        pv = fisher_exact(
-            [[int(gL[c]), int(bL[c])], [int(gR[c]), int(bR[c])]]).pvalue
-        if pv < p_threshold:
-            # np.fmax：与 pandas Series.max() 的 skipna 语义一致
-            metric[c] = float(np.fmax(foil_l[c], foil_r[c]))
+    gate_idx = np.flatnonzero(pre_gate)
+    if gate_idx.size:
+        if fisher_backend == 'vec':
+            pvals = _fisher_two_sided_vec(gL[gate_idx], bL[gate_idx],
+                                          gR[gate_idx], bR[gate_idx])
+            for c, pv in zip(gate_idx, pvals):
+                if pv < p_threshold:
+                    # np.fmax：与 pandas Series.max() 的 skipna 语义一致
+                    metric[c] = float(np.fmax(foil_l[c], foil_r[c]))
+        elif fisher_backend == 'scipy':
+            from scipy.stats import fisher_exact
+            for c in gate_idx:
+                # 与 legacy 相同的 fisher_exact 调用（仅前置门通过的候选）
+                pv = fisher_exact(
+                    [[int(gL[c]), int(bL[c])], [int(gR[c]), int(bR[c])]]).pvalue
+                if pv < p_threshold:
+                    metric[c] = float(np.fmax(foil_l[c], foil_r[c]))
+        else:
+            raise ValueError(f"unknown fisher_backend: {fisher_backend!r}")
 
     best = int(np.argmax(metric))          # 并列取最小 idx（升序首个最大值）
     best_metric = float(metric[best])
