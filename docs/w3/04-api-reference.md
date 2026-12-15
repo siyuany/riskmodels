@@ -29,6 +29,10 @@ from syriskmodels.contrib import (
     ScorecardConfig, ScorecardConfigError, NoVariableSelectedError,
     NoSampleError, ScorecardArtifacts, SplitResult, run_pipeline,
     write_excel, write_woe_plots,
+    ScorecardArtifact, ScorecardArtifactError, ArtifactFormatError,
+    ArtifactVersionError, ArtifactScoringError, MissingFeatureError,
+    UnseenCategoryError, save_artifacts, load_artifacts, score_new,
+    SCHEMA_VERSION,
 )
 from syriskmodels.contrib.build_scorecard import build_scorecard
 from syriskmodels.rule import prune_rules, rule_optimize
@@ -38,7 +42,9 @@ from syriskmodels.rule import prune_rules, rule_optimize
 `ScorecardArtifacts` / `SplitResult` / `run_pipeline` / `write_excel` /
 `write_woe_plots` 由 `syriskmodels.contrib` 导出（`syriskmodels` 顶层只导出了
 `ScorecardConfig`）。`WOESpec` / `compute_woe_iv` / `WOEResult` 在
-`syriskmodels.scorecard`（顶层 `syriskmodels` 不导出）。
+`syriskmodels.scorecard`（顶层 `syriskmodels` 不导出）。模型交付 API
+（`save_artifacts` / `load_artifacts` / `score_new` / `ScorecardArtifact` 及异常）也在
+`syriskmodels.contrib`；`SCHEMA_VERSION == 1`。
 
 ## 1. 分箱 API
 
@@ -145,6 +151,15 @@ frozen dataclass（18 个字段）。`ValidSpec.parse(value)`：`None`→默认�
   paired_se, t_stat, p_value, p_adjusted, alpha, min_delta, accepted, reason, n_fits`。
 - 默认 `objective='legacy'` 与 0.3.1 逐位一致。`auc_paired` 的接受规则/失败路径见
   [使用说明 §4](03-usage-guide.md#4-stepwise_lrauc_paired-与-beam)。
+
+### `model_perf` / `model_eval`（AUC 方向口径）
+
+`model_perf(y_true, y_pred) -> dict` 返回 `{'auc', 'ks'}`；`model_eval(df, target,
+pred) -> pd.Series` 返回 `bad_rate`、`auc`、`ks`。`auc` 是按 `pred` 传入方向
+计算的**原始 ROC AUC**（同 `sklearn.metrics.roc_auc_score`）：`<0.5` 时返回原值
+并发出 `UserWarning` 提示检查方向，**不**翻成 `1-AUC`；`ks` 统计不变。全好/全坏
+或没有有效样本时 `auc`/`ks` 为 NaN。`build_scorecard` 的 `perf` 与
+`compute_stability` 的期度 AUC 复用同一 `model_perf` 口径。
 
 ## 3. 稳定性 API
 
@@ -281,6 +296,49 @@ psi, swap, stability, excel_path, plot_paths`
 `write_excel` 复刻 7 个 sheet（`样本统计`, `WOE分析`, `IV分析`, `模型表达`, `模型评估`,
 `PSI分析`, `Swap分析`〔仅 compare_model_fields 非空〕）的旧布局。
 `write_woe_plots(..., None)` 返回 `()`（跳过画图）。
+
+### 模型交付 API：save_artifacts / load_artifacts / score_new / ScorecardArtifact
+
+```python
+(artifacts: 'ScorecardArtifacts', path: 'str | os.PathLike[str]') -> 'Path'
+(path: 'str | os.PathLike[str]') -> 'ScorecardArtifact'
+(df: 'pd.DataFrame', artifact: 'ScorecardArtifact') -> 'pd.DataFrame'
+```
+
+- `save_artifacts(artifacts, path)`：`path` 是目录（必须不存在或为空）；写固定 4 件
+  `manifest.json` / `manifest.sha256` / `bins.parquet` / `scorecard.json`；返回
+  `Path(path)`。目录写临时目录后原子 rename；**不会修改传入的 `artifacts.coef`**。
+- `load_artifacts(path)`：仅读上述固定文件并校验 manifest.sha256、tables sha256、
+  `schema_version == 1` 与字段规则；返回 frozen `ScorecardArtifact`；不读 pickle。
+  `schema_version` 不支持 → `ArtifactVersionError`；其它文件/JSON/摘要问题 →
+  `ArtifactFormatError`。`package_version` 与当前版本不同只在 load 时发一次
+  `UserWarning`，不阻止 load/score。
+- `score_new(df, artifact)`：输入原始特征、**不需要 target**；返回 `df.copy()` 加
+  `prob`、`score`（float64）两列，原列/索引/额外列保留，不修改入参。`prob`/`score`
+  与 `score_samples` 同公式、同 `np.round`；同批与 `art.scored_sample` allclose≤1e-12
+  且舍入后 `score` 精确相等。0 行输入返回空结果；单行同路径。输入已有 `prob`/`score`、
+  重复列、dtype 不符会抛 `ArtifactScoringError`；缺列为 `MissingFeatureError`；
+  未见类别为 `UnseenCategoryError`（含 `columns`/`column`/`n_rows`/`sample_values`/
+  `details`）；训练无 missing 箱但新样本缺失也抛 `ArtifactScoringError`（详见
+  [使用说明 §5](03-usage-guide.md)，其中列出完整校验顺序与错误属性）。
+- `ScorecardArtifact` 是 frozen dataclass，字段：
+  `bins, scorecard, feature_columns, selected_variables, coef, intercept,
+  base_points, base_odds, pdo, schema_version, package_version, feature_types`。
+  - `coef` 只有 `selected_variables` 的系数，**不含 `const`**；`intercept` 单独存。
+  - `feature_columns = tuple(v[:-4] for v in selected_variables)`（不是
+    `ScorecardArtifacts.features`）；`bins` 只含选中原始特征，加载后**无 `.attrs`**
+    （valid 报告/woe_spec 等不可恢复）；`scorecard` 仅审计，不是打分来源。
+  - 不保存 `model_result` / statsmodels pickle / `config` / 原始行 / target /
+    `scored_sample`；只存 `bins` 中已物化的 WOE、系数/截距和评分刻度。
+- 错误层级：`ScorecardConfigError → ScorecardArtifactError → {ArtifactFormatError,
+  ArtifactVersionError, ArtifactScoringError}`；`MissingFeatureError` 与
+  `UnseenCategoryError` 继承 `ArtifactScoringError`。它们均由
+  `syriskmodels.contrib` 导出。
+- manifest 的 JSON-safe 元数据还含 `feature_types`（`numeric`/`categorical`，用于类型
+  校验）与 `bins_categorical`（恢复 `breaks` 的 CategoricalDtype）等实现所需字段。
+  完整性校验只防意外损坏，非签名、不能防恶意同时改文件。
+
+可运行示例：[06_artifact_roundtrip.py](examples/06_artifact_roundtrip.py)。
 
 ## 5. 规则挖掘
 

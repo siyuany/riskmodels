@@ -1,5 +1,6 @@
 # -*- encoding: utf-8 -*-
 from typing import Tuple, Union, Dict
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -24,14 +25,20 @@ def ks_score(y_true, y_pred) -> float:
 
 
 def model_perf(y_true, y_pred) -> Dict[str, float]:
-    """
-    评估模型表现，该函数封装了`sklearn.metrics.roc_auc_score` 和 `ks_score` 两个函数
+    """评估模型的 AUC 与 KS。
+
+    ``auc`` 按传入 ``y_pred`` 的方向计算，与 ``sklearn.metrics.roc_auc_score``
+    一致，**不再**把 AUC<0.5 静默翻成 ``1-AUC``。若 ``auc < 0.5``，说明预测
+    排序方向可能与标签相反，会发 ``UserWarning``：请检查 ``y_true`` 的正类
+    编码，或把 ``y_pred`` 转成「越大越可能是正类（1）」的方向。
+    全部为一类或没有有效行时返回 NaN。
+
     Args:
-        y_true:
-        y_pred:
+        y_true: 真实标签（0/1；其它值忽略）
+        y_pred: 预测概率/分数（越大越倾向 y_true=1 的方向；NaN 行忽略）
 
     Returns:
-        `{'auc': auc score, 'ks': ks score}`
+        ``{'auc': 原始 ROC AUC 或 NaN, 'ks': KS 统计量或 NaN}``
 
     """
     labeled_selector = (np.isin(y_true, [0, 1])) & (~y_pred.isna())
@@ -41,7 +48,11 @@ def model_perf(y_true, y_pred) -> Dict[str, float]:
     if np.sum(y_true_new) > 0 and np.prod(y_true_new) == 0:
         auc = roc_auc_score(y_true_new, y_pred_new)
         if auc < 0.5:
-            auc = 1 - auc
+            warnings.warn(
+                f'model_perf: AUC={auc:.4f} < 0.5，预测排序方向可能与标签相反；'
+                '请检查 y_true 的正类编码或 y_pred 的方向（应越大越可能是正类=1）。'
+                '已返回原始 AUC，不再翻成 1-AUC。',
+                UserWarning, stacklevel=2)
         ks = ks_score(y_true_new, y_pred_new)
     else:
         auc = ks = np.nan
@@ -64,7 +75,8 @@ def model_eval(df, target, pred) -> pd.Series:
         pd.Series，包含三个指标:
 
         - ``bad_rate`` (float): 坏样本率
-        - ``auc`` (float): AUC 值，始终 >= 0.5
+        - ``auc`` (float): 按传入方向计算的原始 ROC AUC（与 sklearn 一致；
+          不翻成 1-AUC；<0.5 时发 UserWarning 提示检查方向）
         - ``ks`` (float): KS 统计量
 
     示例:

@@ -19,7 +19,7 @@ bash docs/w3/scripts/run_examples.sh
 > 不要在没有 `PYTHONPATH` 的情况下直接 `python -c "import syriskmodels"`（editable
 > .pth 会指向主工作树）——见 [使用说明 §9](03-usage-guide.md#9-开发与-worktree-约定)。
 
-## 五个示例（对应验收的五个覆盖点）
+## 六个示例（对应验收的六个覆盖点）
 
 | 文件 | 覆盖能力 | 数据 | 它演示了什么 |
 | --- | --- | --- | --- |
@@ -28,6 +28,7 @@ bash docs/w3/scripts/run_examples.sh
 | [03_stepwise_auc_paired.py](examples/03_stepwise_auc_paired.py) | **stepwise** `auc_paired` / `beam` | germancredit → WOE | `objective='auc_paired'`、`return_trace=True` 的 16 列 trace、`search='beam'` + `beam_width=2` |
 | [04_stability_monitor.py](examples/04_stability_monitor.py) | **stability** | germancredit + 合成 `apply_month` | 4 期 `compute_stability` 的 `summary`（auc/psi/level）；`write_monitor_report` 产 `monitor.json` |
 | [05_scorecard_config.py](examples/05_scorecard_config.py) | **ScorecardConfig / build_scorecard 管线** | germancredit | `ScorecardConfig` → `build_scorecard(df, None, ..., config=cfg)` → `ScorecardArtifacts`；`plot_dir=None`；7/6 个 sheet；`to_legacy_kwargs()` |
+| [06_artifact_roundtrip.py](examples/06_artifact_roundtrip.py) | **模型交付闭环** `save_artifacts` / `load_artifacts` / `score_new` | germancredit | 训练→保存 4 件→`subprocess` 新进程加载→无 target 新样本打分；`prob`/`score` 与 `scored_sample` 对齐；缺列 `MissingFeatureError`；不存 pickle |
 
 另外：`docs/w3/examples/` 里没有示例覆盖的能力（规则后处理等）在
 [使用说明](03-usage-guide.md) 里有最小代码段；不在此重复。
@@ -44,6 +45,10 @@ bash docs/w3/scripts/run_examples.sh
   `monitor.json` 存在且 `suite == 'stability'`、`len(payload['summary']) == 4`。
 - **05**：`artifacts` 是 `ScorecardArtifacts`；`excel_path` 存在；`plot_dir=None` 时
   没有 `pic/`；`perf` 3 行；sheet 名等于 6 个（无 compare_model_fields）；`to_legacy_kwargs()` 20 键。
+- **06**：`save_artifacts` 产固定 4 件且无 `.pkl`；`load_artifacts` 后 `coef` 无 `const`；
+  新进程 `load_artifacts → score_new` exit 0；输入无 target、额外 `customer_id` 保留；
+  `prob`/raw score allclose≤1e-12、舍入后 `score` 精确相等；缺列抛
+  `MissingFeatureError(.missing_columns)`；加载后的 `bins.attrs` 没有 `valid_report`。
 
 ## 示例输出样例（实际跑出来的）
 
@@ -70,6 +75,12 @@ OK: compute_stability -> StabilityReport -> monitor.json 跑通
 # 05
 selected_variables = ('status.of.existing.checking.account_woe', ...)
 OK: ScorecardConfig -> build_scorecard -> ScorecardArtifacts 全链路跑通
+
+# 06
+loaded: feature_columns = ('duration.in.month', 'purpose') | coef (no const) = ['duration.in.month_woe', 'purpose_woe']
+OK: new process load_artifacts -> score_new; prob allclose<=1e-12, rounded score exact, extra columns kept
+OK: missing column -> MissingFeatureError: ('duration.in.month',)
+OK: ScorecardConfig -> build_scorecard -> save_artifacts -> load_artifacts -> score_new
 ```
 
 （数字随 `load_germancredit()` 的固定内置数据而定；如果版本升级变了数据，示例的

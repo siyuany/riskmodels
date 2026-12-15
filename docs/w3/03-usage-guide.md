@@ -299,6 +299,13 @@ write_monitor_report(report, out_dir='dist')         # → dist/stability/<run_i
 与 `woebin_psi`（同一公式；不在本模块复制公式）；AUC/KS 复用 `evaluate.model_perf`
 （全好/全坏 → NaN，不抛）。时间列 NaN 的行不属任何期，`n_dropped_na_time` 记录。
 
+> **AUC 的方向（AUC<0.5 不再翻转）**：`evaluate.model_perf` / `model_eval` 的
+> `auc` 是按 `y_pred` 传入方向计算的原始 ROC AUC，与
+> `sklearn.metrics.roc_auc_score` 一致；若 `<0.5`，返回原值并发 `UserWarning`
+> （提示检查 `y_true` 正类编码或 `y_pred` 方向），**不再**静默翻成 `1-AUC`。
+> `ks` 的统计不变；全好/全坏/空输入仍为 NaN。`build_scorecard` 的 `perf` 与
+> 稳定性监控的期度 `auc` / `auc_delta` 都复用这个口径，看到 warning 不要忽略。
+
 ### 落盘：`write_monitor_report`
 
 ```python
@@ -543,6 +550,46 @@ excel_path / plot_paths / selected_variables / steps_selected`。
 
 `write_excel(artifacts, path)` / `write_woe_plots(bins, selected_variables, plot_dir)`
 可直接调用；`write_woe_plots(..., None)` 返回 `()` 跳过。
+
+### 模型交付闭环：save_artifacts / load_artifacts / score_new
+
+`build_scorecard` 只产出内存里的 `ScorecardArtifacts`；要把模型交给**下个月的另一个进程**，使用下面三个新接口（不自动保存，默认路径不变）：
+
+```python
+from syriskmodels.contrib import save_artifacts, load_artifacts, score_new
+
+out_dir = save_artifacts(art, "dist/scorecard_artifact")  # 目录须不存在或为空
+artifact = load_artifacts(out_dir)         # ScorecardArtifact（frozen dataclass）
+new_scores = score_new(new_df, artifact)   # new_df 只需要原始特征列，不需要 target
+```
+
+- `new_scores` 是 `new_df` 的副本，原列与索引保留，末尾追加 `prob`、`score`（float64）；不修改入参。
+- `feature_columns` 是 `selected_variables` 去掉末尾 `_woe`，**不是** `art.features`（后者含被筛掉的特征）；`new_df` 的其他列（`customer_id`、target 等）原样保留但不参与计算。
+- `score_new` 的 `prob`/`score` 与训练时 `art.scored_sample` 用同一公式和 `np.round`：同批样本实测 `prob`、未舍入 raw score allclose ≤1e-12，舍入后 `score` 精确相等。数值超出训练 breaks 按尾箱走（不报未见类别）；分布漂移另用 stability/PSI 看。
+- 完整可运行例子：[06_artifact_roundtrip.py](examples/06_artifact_roundtrip.py)。
+
+**产物与持久化范围（固定 4 件）**
+
+`<dir>/manifest.json`、`manifest.sha256`、`bins.parquet`、`scorecard.json`。
+
+- 只存推理所需的派生状态：`bins`（含已物化 `woe`，含 `woe_spec=pseudo_count` 平滑后的值）、`coef`（不含 `const`）、`intercept`、`feature_columns`/`selected_variables`、`scorecard` 审计表、`base_points`/`base_odds`/`pdo`、版本号。manifest 还记录 `feature_types`（`numeric`/`categorical`）与 `bins_categorical`（恢复 `breaks` 的 CategoricalDtype）等内部元数据。
+- **不保存** statsmodels `model_result` / pickle / joblib / `config` / 原始样本 / target / `scored_sample` / `perf/gains/psi/...` 训练报告；`scorecard` 只用于人工审计，不是 `score_new` 的分数来源。
+- **加载后 `bins` 没有 `.attrs`**：`valid_report`、`valid_spec`、`woe_spec`、`psi_soft_effective` 等训练期报告/配置不可从 artifact 恢复，不能拿它调用 `woebin_valid_report`；要审计 valid 报告请保留训练时的 `ScorecardArtifacts`。`scorecard` 是 `scorecard.json`（JSON records）；`bins.parquet` 保留训练时物化 WOE，不从 breaks 重算。
+- **版本**：`manifest.schema_version` 是硬门，目前仅 1；不支持的版本抛 `ArtifactVersionError`，缺失/非法/校验失败抛 `ArtifactFormatError`。`package_version` 只在 `load_artifacts` 与当前版本不同时发一次 `UserWarning`，不拒绝 load/score；改打分语义必须升 `schema_version`。
+- **完整性**：`tables.bins.sha256`、`tables.scorecard.sha256` 与 `manifest.sha256` 会在 load 时校验。它只防误改/截断，不防恶意同时改文件（无签名）；不要加载不可信来源的 artifact。
+
+**错误类型（`score_new` 按输入校验顺序）**
+
+| 情况 | 异常 / 关键属性 |
+| --- | --- |
+| 目录/文件缺失、manifest 坏 JSON、缺必需字段、sha 不符 | `ArtifactFormatError` |
+| `schema_version` 不支持 | `ArtifactVersionError`（`.found`、`.supported`） |
+| 缺原始特征列 | `MissingFeatureError`（`.missing_columns`，一次列全） |
+| 非缺失原值映射不到训练箱（未见类别） | `UnseenCategoryError`（`.columns`、单列 `.column`、`.n_rows`、`.sample_values`、`.details`） |
+| 训练无 missing 箱但新样本缺失、dtype 不符、重复列名、输入已有 `prob`/`score` | `ArtifactScoringError`（含 `.columns`/`.n_rows` 等） |
+| `package_version` 与当前包不同 | 仅 `load_artifacts` 时 `UserWarning`，不抛错 |
+
+以上异常均继承 `ScorecardArtifactError`（经它继承 `ScorecardConfigError`，同时是 `ValueError`/`AssertionError`）。`score_new` 校验顺序：重复列（结构）→ 缺列（`MissingFeatureError`，优先于未见）→ 已有输出列 / dtype 冲突 → 映射层（同层聚合所有列；未见优先于缺失无箱）；任何错误都**不返回部分结果**。0 行输入（列齐全）返回带 `prob`/`score` 空列的 DataFrame；单行同样可用。
 
 ---
 
