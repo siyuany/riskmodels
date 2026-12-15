@@ -222,3 +222,18 @@ def test_docs_do_not_claim_defaults_flipped():
     assert 'Phase 5' in texts
     assert '留待后续' in texts or '未做' in texts
     assert '默认不翻转' in texts
+
+
+def test_040_release_note_marks_pypi_unavailable_and_usable_alternative():
+    """0.4.0 从未上 PyPI：页首要有警示，安装代码块不能再给不可用 pip 命令。"""
+    text = _read(DOCS / 'releases' / '0.4.0.md')
+    head = text.split('## 升级指引', 1)[0]
+    assert '未发布到 PyPI' in head
+    assert '0.3.1' in head
+    assert '0.4.1' in head and '取代' in head
+    blocks = re.findall(r'```[^\n]*\n(.*?)```', text, flags=re.S)
+    assert all('pip install -U syriskmodels==0.4.0' not in b for b in blocks)
+    code = '\n'.join(blocks)
+    assert 'git checkout v0.4.0' in code
+    assert 'pip install -e .' in code
+    assert (DOCS / 'releases' / '0.4.1.md').exists()
