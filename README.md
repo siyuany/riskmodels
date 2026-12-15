@@ -1,6 +1,6 @@
 # `syriskmodels` - 风险模型工具库
 
-当前版本 **0.4.0**（与 `pyproject.toml` 的 `project.version`、`src/syriskmodels/__init__.py` 的 `__version__` 一致）。版本变化见 [CHANGELOG.md](CHANGELOG.md)，升级指引见 [docs/releases/0.4.0.md](docs/releases/0.4.0.md)。
+当前版本 **0.4.1**（与 `pyproject.toml` 的 `project.version`、`src/syriskmodels/__init__.py` 的 `__version__` 一致）。版本变化见 [CHANGELOG.md](CHANGELOG.md)，升级指引见 [docs/releases/0.4.1.md](docs/releases/0.4.1.md)（历史版本：[0.4.0](docs/releases/0.4.0.md)）。
 
 `syriskmodels` 意在提供风险模型开发中常用的函数和算法，目前主要覆盖了以下几类功能：
 
@@ -14,7 +14,7 @@
 
 ## W3 功能概览（默认不翻转）
 
-当前版本 **0.4.0**。W3 新增能力（2026-12 开发线）默认全部 **opt-in**，不改变既有默认行为：
+当前版本 **0.4.1**（0.4.0 的 P0 热修，见 [发布说明](docs/releases/0.4.1.md)）。W3 新增能力（2026-12 开发线）默认全部 **opt-in**，不改变既有默认行为：
 
 | 能力 | 入口 | 默认 |
 | --- | --- | --- |
