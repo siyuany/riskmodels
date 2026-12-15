@@ -46,7 +46,7 @@ def test_plan_example_learns_and_is_deterministic():
 def test_exports_include_both_learners_and_foil_gain():
     assert rl.__all__ == [
         "Condition", "Rule", "RuleSet", "candidate_conditions",
-        "IREPLearner", "foil_gain", "RIPPERLearner",
+        "IREPLearner", "foil_gain", "RIPPERLearner", "RiskRuleMiner",
     ]
     assert rl.RIPPERLearner is RIPPERLearner
     assert rl.IREPLearner is IREPLearner

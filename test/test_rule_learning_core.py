@@ -182,7 +182,7 @@ def test_candidate_empty_and_all_missing_dataframe():
 def test_rule_learning_package_exports():
     assert rl.__all__ == [
         "Condition", "Rule", "RuleSet", "candidate_conditions",
-        "IREPLearner", "foil_gain", "RIPPERLearner",
+        "IREPLearner", "foil_gain", "RIPPERLearner", "RiskRuleMiner",
     ]
     assert rl.Condition is Condition
     assert rl.Rule is Rule

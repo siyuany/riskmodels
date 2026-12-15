@@ -9,8 +9,9 @@ from .types import Condition, Rule, RuleSet
 from .candidates import candidate_conditions
 from .irep import IREPLearner, foil_gain
 from .ripper import RIPPERLearner
+from .miner import RiskRuleMiner
 
 __all__ = [
     "Condition", "Rule", "RuleSet", "candidate_conditions",
-    "IREPLearner", "foil_gain", "RIPPERLearner",
+    "IREPLearner", "foil_gain", "RIPPERLearner", "RiskRuleMiner",
 ]
