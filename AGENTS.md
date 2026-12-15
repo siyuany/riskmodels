@@ -56,7 +56,7 @@ source ~/.venvs/jep/bin/activate
 > 注：本机的 `git flow` CLI 未安装，但相关配置项（`gitflow.branch.*`、`gitflow.prefix.*`）已就位。
 > 请直接使用等价的 `git checkout -b` / `merge --no-ff` 命令，分支命名严格遵循上表前缀。
 >
-> **并行开发（2026-12-14 起）：** 每张卡都在自己的 `git worktree` + 本地 feature/bugfix 分支里开发，验收通过后由主理人一人 `--no-ff` 合并。完整规范见仓库根 `GIT_WORKFLOW.md`。
+> **并行开发（2026-12-15 修订）：** 所有成员共用同一个项目 workspace（cwd=`/Users/siyuan/Documents/projects/riskmodels`），不再为每张卡建 worktree；任务用 writeScopes 划分互不重叠的写域。完整规范见仓库根 `GIT_WORKFLOW.md`（2026-12-14 的一卡一 worktree 版已撤回）。
 
 ### 标准流程
 
