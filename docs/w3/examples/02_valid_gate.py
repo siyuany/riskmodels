@@ -16,7 +16,9 @@ import numpy as np
 from syriskmodels.datasets import load_germancredit
 from syriskmodels.scorecard import (
     ValidSpec,
+    sc_bins_to_df,
     woebin,
+    woebin_plot,
     woebin_valid_report,
 )
 
@@ -51,6 +53,16 @@ def main() -> None:
     assert report.attrs['spec'].valid_min_rows == 200
     # 每个变量带 valid_report attrs（诊断不写进 bins 的列）
     assert 'valid_report' in bins['age.in.years'].attrs
+
+    # #29：多变量 valid gate 的 bins 必须能进入公开下游（attrs 相等安全）
+    woe_df, iv_df = sc_bins_to_df(bins)
+    assert not woe_df.empty and not iv_df.empty
+    plots = woebin_plot(bins)
+    assert set(plots) == set(features)
+    import matplotlib.pyplot as plt
+    plt.close('all')
+    print('downstream OK: sc_bins_to_df rows =', len(woe_df),
+          ', woebin_plot variables =', len(plots))
 
     # valid=None 与不传 valid 必须完全一致（旧默认路径不变）
     plain = woebin(train, y=y, x=features, no_cores=1)

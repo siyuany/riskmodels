@@ -591,6 +591,11 @@ def _rebuild_after_merge(binner, out, blocks, special):
     return new_out
 
 
+def _valid_spec_record(spec):
+    """ValidSpec → 原始 dict（避免对象进 pandas attrs，保证 attrs 可比较）。"""
+    return {f.name: getattr(spec, f.name) for f in fields(ValidSpec)}
+
+
 def _report_frame(rows):
     cols = list(REPORT_COLUMNS)
     if not rows:
@@ -703,8 +708,8 @@ def apply_valid_gate(binner, out, train_dtm, valid_dtm, spec):
 
     if not usable:
         rows = _skip_report()
-        out.attrs['valid_report'] = _report_frame(rows)
-        out.attrs['valid_spec'] = spec
+        out.attrs['valid_report'] = _report_frame(rows).to_dict('records')
+        out.attrs['valid_spec'] = _valid_spec_record(spec)
         return out
 
     if spec.psi_threshold == 'auto':
@@ -852,7 +857,11 @@ def apply_valid_gate(binner, out, train_dtm, valid_dtm, spec):
             psi_after=metrics['psi_decision'],
             psi_window=metrics['psi_window']))
 
+    _effective = float(psi_soft_eff)
+    for _row in rows:
+        _row['psi_soft'] = _effective
     report = _report_frame(rows)
+    report.attrs['psi_soft_effective'] = _effective
     if status == 'COARSENED':
         logging_warn(
             f'woebin valid gate: {var} COARSENED（merges={merges}, '
@@ -871,10 +880,12 @@ def apply_valid_gate(binner, out, train_dtm, valid_dtm, spec):
         res = _UnstableResult('UNSTABLE')
         res._valid_report = report
         res._valid_spec = spec
+        res._psi_soft_effective = _effective
         return res
 
-    final_out.attrs['valid_report'] = report
-    final_out.attrs['valid_spec'] = spec
+    final_out.attrs['valid_report'] = report.to_dict('records')
+    final_out.attrs['valid_spec'] = _valid_spec_record(spec)
+    final_out.attrs['psi_soft_effective'] = _effective
     return final_out
 
 
@@ -904,18 +915,27 @@ def woebin_valid_report(dt_train, dt_valid, bins, target=None, spec=None):
     ``.attrs['spec']`` 为规范化后的 :class:`ValidSpec`。
     """
     frames = []
+    effective = {}
     spec_out = spec if isinstance(spec, ValidSpec) else None
     for v, val in bins.items():
         if isinstance(val, pd.DataFrame) and 'valid_report' in val.attrs:
             rep = val.attrs['valid_report']
-            if isinstance(rep, pd.DataFrame):
-                frames.append(rep.copy())
+            frames.append(rep.copy() if isinstance(rep, pd.DataFrame)
+                          else pd.DataFrame(rep))
             if spec_out is None and 'valid_spec' in val.attrs:
-                spec_out = val.attrs['valid_spec']
+                vs = val.attrs['valid_spec']
+                spec_out = vs if isinstance(vs, ValidSpec) else ValidSpec.parse(vs)
+            if 'psi_soft_effective' in val.attrs:
+                effective[v] = float(val.attrs['psi_soft_effective'])
         elif hasattr(val, '_valid_report'):
             frames.append(pd.DataFrame(val._valid_report))
             if spec_out is None:
                 spec_out = getattr(val, '_valid_spec', None)
+            eff = getattr(val, '_psi_soft_effective', None)
+            if eff is not None:
+                effective[v] = float(eff)
+    if spec_out is not None and not isinstance(spec_out, ValidSpec):
+        spec_out = ValidSpec.parse(spec_out)
     if frames:
         out = pd.concat(frames, ignore_index=True)
     else:
@@ -931,6 +951,7 @@ def woebin_valid_report(dt_train, dt_valid, bins, target=None, spec=None):
     out = out[list(REPORT_COLUMNS)].sort_values(
         ['variable', 'window'], kind='mergesort').reset_index(drop=True)
     out.attrs['spec'] = spec_out
+    out.attrs['psi_soft_effective'] = effective
     return out
 
 

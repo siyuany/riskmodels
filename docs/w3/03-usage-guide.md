@@ -178,6 +178,10 @@ trend >= trend_min    （仅当 箱数<3 时 trend_status='skipped' 跳过；
   `NO_VALID`（无可用 valid 窗口）。
 - `bins` 的列集合/返回类型不变；诊断不写进列（不改普通 DataFrame），放在
   `bins[var].attrs['valid_report']` / `['valid_spec']`，或者用 `woebin_valid_report`。
+  其中 `valid_report` 是 `list[dict]`（每窗一条，pandas attrs 可安全比较），
+  `valid_spec` 是原生 dict（可用 `ValidSpec.parse(...)` 读回）；这样多个
+  valid-gated bins 一起进入 `sc_bins_to_df` / `woebin_plot` 时不会因 attrs
+  比较触发 `ValueError`（#29 热修）。
 
 ### `psi_mode` 四种模式
 
@@ -206,6 +210,12 @@ unstable_reason, psi_mode, psi_soft, psi_hard, psi_window, merges, psi_before, p
 NO_VALID, SKIPPED}`（`syriskmodels.scorecard.core.VALID_REPORT_STATUSES`）。
 bins 带 `attrs['valid_report']` 时直接用它（与内部判定逐行一致）；否则用 `target`
 （宽表）按最终 bins 重算单次诊断。宽表 valid 必须给 `target`（缺 → `ValueError`）。
+
+`report.attrs['psi_soft_effective']` 给出按变量的实际生效阈值
+`{variable: float}`（`bins[var].attrs['psi_soft_effective']` 同值）。报告
+`psi_soft` 列在 `psi_threshold='fixed'` 时等于配置值，在 `'auto'` 时等于
+bootstrap 校准后的实际阈值（因此报告不再出现「psi 小于 0.10 却被合并」而
+看不出阈值）；`report.attrs['spec'].psi_soft` 仍保存配置值 0.10。
 
 ### 失败路径
 
