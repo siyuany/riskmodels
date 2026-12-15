@@ -3,6 +3,38 @@
 本项目版本号以 `pyproject.toml` 的 `project.version` 与
 `src/syriskmodels/__init__.py` 的 `__version__` 为准。本文件从 0.4.0 开始记录。
 
+## [0.4.1] - 2026-12-15
+
+0.4.0 的 P0 热修：修复多变量 valid gate 的 attrs 让下游拼接崩溃的问题，
+并让 `psi_threshold='auto'` 的实际生效阈值可读。无新 API、无默认值翻转。
+
+### Fixed
+
+- **多变量 valid gate → `sc_bins_to_df` / `woebin_plot` / `build_scorecard` 抛
+  `ValueError`**：`bins[var].attrs['valid_report']` 原先是 DataFrame，
+  `pd.concat` 比较 attrs 时报 `The truth value of a DataFrame is ambiguous`
+  （单变量不触发；`woebin_ply` / `woebin_psi` / `woebin_valid_report` 正常）。
+  现在 `attrs['valid_report']` 是 `list[dict]`、`attrs['valid_spec']` 是原生
+  dict（`ValidSpec.parse` 可读回）；`sc_bins_to_df`、`woebin_plot` 与
+  `build_scorecard(..., binning_kwargs={'valid': ...})` 的透传路径恢复；
+  `woebin_valid_report` 仍正常读取。分箱结果与 23 列报告契约不变。
+- **`psi_threshold='auto'` 生效阈值可见**：`woebin_valid_report` 的 `psi_soft`
+  列在 auto 时改为实际生效的 bootstrap 阈值（fixed 时等于配置值）；
+  `report.attrs['psi_soft_effective']`（`{variable: float}`）与
+  `bins[var].attrs['psi_soft_effective']` 提供同值；
+  `report.attrs['spec'].psi_soft` 仍是配置值 0.10。
+- 示例 `docs/w3/examples/02_valid_gate.py` 补 `sc_bins_to_df` / `woebin_plot`
+  下游调用；`test/test_valid_binning.py` 与
+  `test/test_build_scorecard_contract.py` 补多变量 valid gate → 下游 / auto
+  阈值的回归。
+
+### Validation
+
+- `PYTHONPATH=$PWD/src ~/.venvs/jep/bin/python -m pytest test/ -q` → 835 passed, 4 warnings, exit 0。
+- `PYTHONPATH=$PWD/src ~/.venvs/jep/bin/python -m pytest test/test_docs_consistency.py -q` → 10 passed。
+- 版本：`pyproject.toml`、`src/syriskmodels/__init__.py` 与 `import syriskmodels`
+  均为 0.4.1。
+
 ## [0.4.0] - 2026-12-14
 
 W3 发布：新增 WOE 平滑、验证集感知分箱与稳定性约束、stepwise 新目标/beam、
