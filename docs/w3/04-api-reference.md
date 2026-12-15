@@ -36,6 +36,13 @@ from syriskmodels.contrib import (
 )
 from syriskmodels.contrib.build_scorecard import build_scorecard
 from syriskmodels.rule import prune_rules, rule_optimize
+from syriskmodels.rule_learning import (
+    Condition, Rule, RuleSet, candidate_conditions,
+    IREPLearner, RIPPERLearner, foil_gain, RiskRuleMiner,
+)
+from syriskmodels.rule_learning.stats import (
+    fisher_one_sided, bh_fdr, wilson_interval,
+)
 ```
 
 说明：`ScorecardConfigError` / `NoVariableSelectedError` / `NoSampleError` /
@@ -359,7 +366,116 @@ DataFrame（可能更少）；顺序：`min_hit_bad` → `max_rules` → MDL 代
 
 默认后处理全关（`prune=False`、`min_hit_bad=None`、`max_rules=None`）。
 
-## 6. 与 `inspect.signature` 的自动核对
+## 6. 规则学习与风险规则挖掘（`syriskmodels.rule_learning`）
+
+与上一节 **`syriskmodels.rule` 旧规则后处理是两套独立 API**，不要混用。使用说明与
+口径见 [使用说明 §11](03-usage-guide.md)；可运行示例见
+[07_rule_learning.py](examples/07_rule_learning.py)。
+
+### 规则表示与候选条件
+
+```python
+Condition(feature, op, value=None)          # op ∈ {"<=", ">", "==", "isna"}
+Rule(conditions)                             # conditions: tuple[Condition, ...]；AND
+RuleSet(rules, default_label=0)              # 无命中时取 default_label
+Rule.matches(X) -> np.ndarray[bool]          # 按位置匹配；pd.NA 视为 False
+RuleSet.predict(X) -> np.ndarray[int8]       # 任一 Rule 命中为 1
+candidate_conditions(
+    X: pd.DataFrame, *, min_category_count: int = 1,
+    max_thresholds_per_feature: int | None = None,
+) -> list[Condition]
+```
+
+- `Condition`: `<=` / `>` 用 pandas 比较，`==` 用 `eq`，`isna` 用 `isna()`；null 比较的
+  `pd.NA` 先 `fillna(False)`，不会抛错。`str(Condition)` 如 `age <= 30`、
+  `purpose == "car"`、`monthly_income isna`；`str(Rule)` 用 `" AND ".join(...)`。
+- `candidate_conditions`: 按输入列序。数值列取**相邻不同有限值**的中点升序，每阈值
+  依次产生 `<= t`、`> t`（`±inf` 阈值跳过）；`max_thresholds_per_feature=N` 用累计
+  频数的等频分位最多取 N 个阈值。类别/布尔列按首次出现次序给 `== v`，只保留
+  非缺失计数 `>= min_category_count` 的值；某列存在缺失时在该列值条件之后追加
+  `isna`。空/常量列不报错，结果确定。
+- 学习器遵从**单调约束**：同一 Rule 内一个特征最多一个条件；数值特征只能单侧
+  `<= t` 或 `> t`，不能拼出 `[a, b)`。最终 `.rules_` 是 `tuple[Rule, ...]`。
+
+### 学习器与统计工具
+
+```python
+IREPLearner(random_state=0, grow_ratio=2/3, max_rule_length=None,
+            max_rules=None, min_category_count=1,
+            max_thresholds_per_feature=None)
+RIPPERLearner(random_state=0, grow_ratio=2/3, max_rule_length=None,
+              max_rules=None, mdl_d_bits=64.0, optimizations=1,
+              min_category_count=1, max_thresholds_per_feature=None)
+foil_gain(p0, n0, p1, n1) -> float
+
+fisher_one_sided(hit_bad, hit_good, other_bad, other_good, direction) -> float
+bh_fdr(p_values) -> np.ndarray
+wilson_interval(k, n, level=0.95) -> tuple[float, float]
+```
+
+- 两个 learner 的 `.fit(X, y) -> self`：`y` 仅接受 0/1（含 bool），否则 `ValueError`；
+  `.predict(X)` 为 int8，默认 0；`.rules_` 为 tuple[Rule, ...]。
+- `IREPLearner`: 逐类 grow/prune 随机切分、FOIL 信息增益生长、IREP 准确率剪枝；
+  `grow_ratio` 默认 2/3；`max_rule_length` / `max_rules` 可限。`foil_gain` 的
+  `p0==0`（或无正例 p1==0）返回 `-inf`，`n0==0` 时用 `n0+0.5` 防除零。
+- `RIPPERLearner`: 净纯度剪枝、MDL 停止（`mdl_d_bits`）与 `optimizations` 轮优化；
+  默认 `algorithm='ripper'`。两者都使用同一候选枚举，确定性随机种子。
+- 统计：`fisher_one_sided` 的 `direction='high'` → `greater`、`'low'` → `less`
+  （`scipy.stats.fisher_exact`）；`bh_fdr` 按原顺序返回 q，NaN 原位保留且排除出检验
+  族；`wilson_interval` 是坏率的标准 Wilson 区间，`k=n=0` 返回 `(0.0, 1.0)`。
+
+### `RiskRuleMiner`
+
+```python
+RiskRuleMiner(
+    target: str, time_col: str, *, direction: str = 'both',
+    lift_high: float = 2.0, lift_low: float = 0.5,
+    algorithm: str = 'ripper', window: str = 'M',
+    feature_cols=None, validation_windows=None,
+    min_support: float = 0.005, min_rule_count: int = 30,
+    min_class_count: int = 10, min_window_count: int = 30,
+    min_windows: int = 3, min_window_pass_ratio: float = 2/3,
+    alpha: float = 0.05, ci_level: float = 0.95,
+    max_rules_per_direction=None, learner_params=None,
+)
+.fit(df) -> RiskRuleMiner
+.get_rule(i) -> Rule
+```
+
+- `fit`：校验 target 为 0/1（`ValueError`）；`feature_cols=None` 时自动排除
+  `target`/`time_col`，显式指定则不得包含它们。`direction='high'` 用坏=1，
+  `'low'` 翻成好=1（`1-y`），`'both'` 两方向各学一次。`learner_params` 透传学习器
+  （如 `{'random_state': 3}`）。整体坏率 0/1 抛 `ValueError`；`time_col` 不能转
+  datetime 也抛 `ValueError`。
+- 属性与列（顺序）：
+  - `rules_`：`direction, rule_id, rule, conditions, n, support, bad, good, bad_rate,
+    lift, p_value, q_value, ci_low, ci_high, is_significant, n_windows,
+    n_pass_windows, n_reverse_windows, is_stable, stability_note, passed`。
+  - `candidate_metrics_`：上述全部列 + `drop_reason`（两个方向最终 RuleSet 的全部
+    候选，筛选前；`drop_reason` ∈ `min_sample` / `min_class_count` / `lift` /
+    `not_significant` / `not_stable` 或空）。
+  - `window_metrics_`：`rule_id, direction, window, n, bad, good, bad_rate, lift,
+    eligible, threshold_pass, reverse_window`（每候选 × 每学习窗，含不合格窗）。
+  - `validation_metrics_`：`validation_windows` 为 None 时为 None；否则列
+    `rule_id, val_n, val_bad, val_bad_rate, val_lift, val_p_value, val_usable,
+    val_note`，只包含最终 `rules_` 的规则。
+- 关键口径：`lift = bad_rate / 学习行整体坏率`；high `lift >= lift_high`、low
+  `lift <= lift_low`（含等号）；`n >= max(min_rule_count, ceil(min_support*N))`；
+  high 查 `bad >= min_class_count`、low 查 `good >= min_class_count`；
+  `is_significant = (q_value <= alpha)`；`ci_low` / `ci_high` 是坏率 Wilson 区间；
+  `q_value` 为两方向最终候选**合并做一次 BH-FDR**（在所有门槛前）。
+- 排序：high 按 lift 降序、low 按 lift 升序，同 lift 按 q 升序、rule_id 升序，
+  `direction='both'` 先 high 后 low；`max_rules_per_direction=K` 在最终筛选后每方向
+  各取 K，不改 `candidate_metrics_` 或 q。
+- 时间窗 `window` 转 pandas period（如 `M` / `Q`）；合格窗要求
+  `n >= min_window_count` 且窗内整体坏率在 (0,1)，退化窗 lift 为 NaN 且不计；
+  `is_stable` 要求合格窗 `>= min_windows`、达标比 `>= min_window_pass_ratio` 且无
+  反向窗（high 反向 `lift_w <= lift_low`，low 反向 `lift_w >= lift_high`）。
+- `validation_windows` 必须存在且严格晚于全部学习窗，其行不参与候选/统计/稳定性；
+  仅对最终 `rules_` 报告，`val_usable=False` 时 `val_lift=NaN`（行保留）。
+  **p/q 存在选择偏差，只能作候选筛选，不是独立确证。**
+
+## 7. 与 `inspect.signature` 的自动核对
 
 `test/test_docs_consistency.py::test_api_signatures_match_inspect` 对本文档中的签名块
 逐项用 `inspect.signature(obj)` 做空白归一后的字符串包含检查（覆盖 `woebin` 等 20 个

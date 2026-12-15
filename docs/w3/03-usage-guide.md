@@ -672,3 +672,127 @@ Fisher 2×2 检验在 rule 分箱里**默认**走向量化 `vec`（无参数）�
 | `ValueError` from `woe_spec` | unknown method / cap 与 none 同用 / strength 非法 | 对照 [WOE 平滑参数](#1-woe-平滑woe_spec) |
 | 找不到 `ScorecardConfig` | 导入路径错 | `from syriskmodels import ScorecardConfig` 或 `from syriskmodels.contrib import ScorecardConfig` |
 | `Hash of mutable type` 等 SQLite pickle 错误 | `ScorecardConfig` 含 `MappingProxyType`，不能直接 pickle（R-8） | 不必序列化 config；或将 `binning_kwargs` 先转 dict |
+
+---
+
+## 11. 规则学习与风险规则挖掘（`syriskmodels.rule_learning`）
+
+本节是**独立的规则学习包**（`syriskmodels.rule_learning`）：`IREPLearner` /
+`RIPPERLearner` 学正类合取规则，`RiskRuleMiner` 再把规则按风险 lift、单侧 Fisher
+检验、BH-FDR、Wilson 区间、时间窗稳定性和可选的未来验证窗筛成风险规则。它与旧
+`syriskmodels.rule` 的 `rule_optimize` / `prune_rules`（规则后处理）是两套 API，
+不要混用。
+
+### 11.1 最小用法
+
+```python
+from syriskmodels.rule_learning import RiskRuleMiner
+
+m = RiskRuleMiner(
+    target='bad', time_col='month', direction='both',  # 1=坏, 0=好
+    window='M',                                        # pandas period 频率
+    validation_windows=['2025-05'],                    # 可选，必须晚于所有学习窗
+).fit(df)                                              # 返回 self
+m.rules_               # 通过全部门槛的最终规则（DataFrame）
+m.candidate_metrics_   # 两个方向最终 RuleSet 的全部规则 + drop_reason（筛选前）
+m.window_metrics_      # 每候选 × 每学习窗（含不合格窗）
+m.validation_metrics_  # 仅在指定 validation_windows 时存在，只含最终 rules_
+m.get_rule(0)          # 与 rules_ 第 0 行对应的 Rule 对象
+```
+
+`direction='high'` 把 `bad=1` 当学习器的正类；`direction='low'` 把标签翻成
+`good=1`（`1-y`）再学，但所有指标仍用原始 `bad` 标签计算。`algorithm` 默认
+`'ripper'`，可设 `'irep'`；`learner_params` 原样透传（如 `{'random_state': 3}`）。
+`target` 只接受 0/1，`feature_cols` 不得含 `target` / `time_col`；未指定时自动排除
+这两列。
+
+### 11.2 风险 lift 与基础门槛
+
+对参与学习的行（指定 `validation_windows` 时为排除这些窗后的学习行）：
+
+```text
+N = 学习行数；overall_bad_rate = 学习行坏样本数 / N
+rules：n = 命中行数；bad = 命中坏样本数；good = n - bad
+rule_bad_rate = bad / n；support = n / N
+risk_lift = rule_bad_rate / overall_bad_rate     # 不是坏样本占全部坏样本的比例
+```
+
+- **差方向 `high`**：`lift >= lift_high`（默认 **2.0**），且 `bad >= min_class_count`。
+- **好方向 `low`**：`lift <= lift_low`（默认 **0.5**），且 `good >= min_class_count`。
+- lift 阈值**含等号**；整体坏率为 0 或 1 时 risk lift 无定义，`fit` 直接抛 `ValueError`。
+- 最小样本 `n >= max(min_rule_count, ceil(min_support * N))`，默认
+  `min_rule_count=30`、`min_support=0.005`。
+- `p_value` 为单侧 Fisher：high 用 `greater`，low 用 `less`；
+  `is_significant = (q_value <= alpha)`（默认 `alpha=0.05`）；
+  `ci_low` / `ci_high` 是**坏率**的 Wilson 区间（不是 lift 的区间，默认
+  `ci_level=0.95`）。
+- `drop_reason` 依次按 `min_sample` → `min_class_count` → `lift` →
+  `not_significant` → `not_stable` 取第一个未通过的门槛；`passed` 表示全部通过。
+  最终 `rules_` 是 `candidate_metrics_` 中 `passed=True` 的子集（再按方向限额）。
+
+### 11.3 单调约束（非常重要）
+
+一条规则内**每个特征最多出现一个条件**（按特征计，不按 op 计）。数值特征只能
+取**单侧阈值** `x <= t` 或 `x > t`，不能在同一条规则中同时使用两个阈值表达
+`x > a AND x <= b` 的 `[a, b)` 区间；`isna` 与类别 `== v` 也视为使用了该特征。
+候选条件枚举仍给出每个阈值的两侧方向，由生长过程二选一；该约束对 IREP 与 RIPPER
+都生效。
+
+### 11.4 BH-FDR 检验族与选择偏差
+
+- 一次 `RiskRuleMiner.fit` 把**两个方向学习器最终 `RuleSet.rules` 的全部规则**合并
+  后，做**一次** BH-FDR；检验族包含之后可能因最小样本、lift、显著性、稳定性被筛掉
+  的候选，但不包含学习过程中丢弃/被 MDL 回删的草稿规则。每个方向内部单侧 Fisher
+  的 `direction` 按该候选的方向取 `high`/`low`。
+- 因此 `candidate_metrics_` 里的 `q_value` 不依赖 `min_*` / lift 门槛，也不因
+  `max_rules_per_direction` 截断而改变；`candidate_metrics_` 保留筛选前全部候选。
+- **选择偏差警告**：规则与 p/q 值使用同一批数据搜索而来。显著只表示「在这批数据上
+  值得作为候选」，**不是独立确证**，不能当作效应量或上线依据；`validation_windows`
+  也仍只是留出检验的一部分，最终需独立数据 / 后续 OOT 验证（且 `validation_windows`
+  不参与规则选择）。
+
+### 11.5 时间窗稳定性
+
+`time_col` 先转 datetime，再按 `window`（pandas period 频率，如 `'M'`、`'Q'`）转
+成学习期，窗按时间升序。`window_metrics_` 保留**所有候选规则 × 所有学习窗**的
+`n,bad,good,bad_rate,lift,eligible,threshold_pass,reverse_window`。每窗 `lift` 的分母
+是**当窗**全样本坏率（不是全局 base）。
+
+- **合格窗 `eligible`**：该窗命中数 `n >= min_window_count`（默认 30）**且**该窗整体
+  坏率严格在 `(0, 1)`。窗大盘坏率为 0 或 1 时 `lift` 记 NaN、`eligible=False`，不计入
+  后续计数。
+- **达标窗**：high `lift_w >= lift_high`；low `lift_w <= lift_low`。
+- **反向窗**：high `lift_w <= lift_low`；low `lift_w >= lift_high`（到达反方向阈值）。
+- **`is_stable`**：合格窗数 `n_windows >= min_windows`（默认 3），达标比例
+  `n_pass_windows / n_windows >= min_window_pass_ratio`（默认 2/3），且
+  `n_reverse_windows == 0`。不足时 `is_stable=False`、`stability_note` 说明原因，
+  最终门槛 `drop_reason='not_stable'`。所有窗的门槛都包含等号。
+
+### 11.6 未来验证窗 `validation_windows`
+
+- 传入标签（如 `['2025-05']`，`window='M'`）必须**确实出现在数据中**，且**严格晚于
+  所有学习窗**（即晚于学习窗的最大 period）；不能留出后没有学习行；空列表非法，
+  均抛 `ValueError`。`validation_windows` 为 `None` 时不强制留出，验证指标为 `None`。
+- 验证窗的行在**候选生成之前**就被移除：不参与候选规则、学习、support/lift、Fisher
+  检验族与稳定性；因此同一学习数据加不加验证行，`candidate_metrics_` /
+  `window_metrics_` / `rules_` 必须相同。验证只对**通过全部筛选（含每方向 K 截断）
+  的最终 `rules_`** 计算，不用于回选规则。
+- `validation_metrics_` 列：`rule_id, val_n, val_bad, val_bad_rate, val_lift,
+  val_p_value, val_usable, val_note`。`val_lift = 验证命中坏率 / 验证集大盘坏率`
+  （所有指定验证窗合并后的全部验证行）；`val_p_value` 仍为按候选方向的单侧 Fisher。
+- 当验证集大盘坏率为 0/1、验证窗无命中、或命中目标类计数 `< min_class_count` 时，
+  `val_usable=False`、`val_lift` 记 NaN（该行保留，`val_note` 说明原因），不会把
+  不可用的验证数当成有效 lift。验证窗只报告，不改变 `rules_`。
+
+### 11.7 输出与排序
+
+`rules_` 的必需列为 `direction, rule_id, rule, conditions, n, support, bad, good,
+bad_rate, lift, p_value, q_value, ci_low, ci_high, is_significant, n_windows,
+n_pass_windows, n_reverse_windows, is_stable, stability_note, passed`。
+排序：high 按 `lift` 降序，low 按 `lift` 升序；同方向同 lift 按 `q_value`、`rule_id`
+升序；`direction='both'` 时先 high 后 low。`max_rules_per_direction=K` 在通过全部门槛
+之后的每个方向**各取前 K 条**（不是合计 K），不改变 `candidate_metrics_` 或任何 q。
+
+可运行示例：[07_rule_learning.py](examples/07_rule_learning.py)（IREPLearner /
+RIPPERLearner 各一次 + RiskRuleMiner 的 high/low、分窗、p/q、CI、稳定性与
+validation_windows）。各函数签名与返回列见 [API 参考](04-api-reference.md)。
