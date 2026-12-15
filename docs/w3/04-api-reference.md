@@ -56,7 +56,10 @@ total_iv, breaks, is_special_values`）；常量变量是 `'CONST'`，类别过�
 
 `bins[var].attrs` 在 `woe_spec` 非 none 时含 `woe_spec`（生效的 dict）与
 `search_iv`（`'pseudo_count'` / `'legacy'`）。`valid` 相关诊断不写进 bins 的列
-（列集合/返回结构不变），在 `bins` 的 `attrs` 或 `woebin_valid_report` 中。
+（列集合/返回结构不变），在 `bins` 的 `attrs` 或 `woebin_valid_report` 中：
+`attrs['valid_report']` 为 `list[dict]`（每窗一条），`attrs['valid_spec']` 为
+原生 dict（可用 `ValidSpec.parse` 读回），`attrs['psi_soft_effective']` 为该变量
+实际生效的 PSI soft 阈值（`psi_threshold='auto'` 时为 bootstrap 校准值）。
 
 示例见 [02-quickstart.md](02-quickstart.md) 与示例脚本。
 

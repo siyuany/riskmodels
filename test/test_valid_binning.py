@@ -530,3 +530,74 @@ def test_gate_iv_uses_woe_spec_smoothing():
     expected = compute_woe_iv(g, b, method='pseudo_count').total_iv
     assert pseudo == pytest.approx(expected, rel=0, abs=1e-15)
     assert pseudo != legacy
+
+
+# --------------------------------------------------------------------------- #
+# #29 热修：多变量 valid gate 的 attrs 消费方 + auto psi_soft 可见
+# --------------------------------------------------------------------------- #
+
+def _gc_valid_pair(germancredit_df):
+    order = np.random.default_rng(2024).permutation(len(germancredit_df))
+    tr = germancredit_df.iloc[order[:700]].reset_index(drop=True)
+    va = germancredit_df.iloc[order[700:]].reset_index(drop=True)
+    return tr, va
+
+
+def test_valid_gate_multi_variable_attrs_consumers(germancredit_df):
+    """多变量 valid gate 后 attrs 相等安全；sc_bins_to_df / woebin_plot 可用。"""
+    import matplotlib.pyplot as plt
+    from syriskmodels.scorecard import sc_bins_to_df, woebin_breaks, woebin_plot
+
+    tr, va = _gc_valid_pair(germancredit_df)
+    xs = ['duration.in.month', 'credit.amount']
+    bins = woebin(tr, y='creditability', x=xs, methods=['quantile', 'tree'],
+                  initial_bins=20, no_cores=1, valid=va,
+                  valid_spec={'valid_min_rows': 100})
+    assert all(isinstance(bins[v], pd.DataFrame) for v in xs)
+    for v in xs:
+        assert isinstance(bins[v].attrs['valid_report'], list)
+        assert isinstance(bins[v].attrs['valid_spec'], dict)
+        assert 'psi_soft_effective' in bins[v].attrs
+    # 直接 pd.concat 不再因 DataFrame attrs 触发 Truth value ambiguous
+    concat = pd.concat([bins[v] for v in xs], ignore_index=True)
+    assert len(concat) == sum(len(bins[v]) for v in xs)
+
+    woe_df, iv_df = sc_bins_to_df(bins)
+    assert set(woe_df['variable']) == set(xs)
+    assert not iv_df.empty
+    figs = woebin_plot(bins)
+    assert set(figs) == set(xs)
+    plt.close('all')
+    # 其它公开消费者仍正常
+    assert woebin_ply(va, bins, value='woe', no_cores=1).notna().all().all()
+    assert not woebin_psi(tr, va, bins).empty
+    brk, spc = woebin_breaks(bins)
+    assert set(brk) == set(xs) and set(spc) <= set(xs)
+    assert woebin_valid_report(tr, va, bins, target='creditability').shape[0] == len(xs)
+
+
+def test_auto_psi_threshold_effective_visible_in_report_and_attrs():
+    """#29：auto 生效阈值可在 report.attrs / bins attrs / psi_soft 列读到。"""
+    rng = np.random.default_rng(0)
+    n = 3000
+    x = rng.normal(size=n)
+    y = rng.binomial(1, 1 / (1 + np.exp(-(0.8 * x)))).astype(int)
+    df = pd.DataFrame({'x': x, 'y': y})
+    tr = df.iloc[:2000].reset_index(drop=True)
+    va = df.iloc[2000:].reset_index(drop=True)
+    bins = woebin(tr, y='y', x=['x'], methods=['quantile', 'tree'],
+                  initial_bins=20, no_cores=1, valid=va,
+                  valid_spec={'valid_min_rows': 100,
+                              'psi_threshold': 'auto'})
+    rep = woebin_valid_report(tr, va, bins, target='y')
+    assert list(rep.columns) == list(REPORT_COLUMNS) and len(rep.columns) == 23
+    eff = float(rep.attrs['psi_soft_effective']['x'])
+    assert eff == pytest.approx(float(bins['x'].attrs['psi_soft_effective']))
+    assert rep.iloc[0]['psi_soft'] == pytest.approx(eff)
+    # auto 在小样本上比固定 0.10 更严格；最终 psi 在阈值内、之前超出
+    assert 0 < eff < 0.10
+    assert rep.iloc[0]['psi_after'] <= eff + 1e-12
+    assert rep.iloc[0]['psi_before'] > eff
+    # spec 里的配置值仍保留 0.10（不篡改配置）
+    assert rep.attrs['spec'].psi_soft == 0.10
+    assert rep.attrs['spec'].psi_threshold == 'auto'
