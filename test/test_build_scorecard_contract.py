@@ -458,3 +458,31 @@ def test_stability_s15_base_train_uses_scored_train_subset(tmp_path, monkeypatch
     art = build_scorecard(_make_df(), None, None, None, None, None, config=cfg)
     assert isinstance(art.stability, StabilityReport)
     assert len(art.stability.summary) == 2
+
+
+def test_build_scorecard_binning_kwargs_valid_gate_multi_variable(
+        germancredit_df, tmp_path):
+    """#29：build_scorecard 经 binning_kwargs 透传 valid 的多变量 gate 路径可用。"""
+    df = germancredit_df.copy().reset_index(drop=True)
+    rng = np.random.default_rng(2024)
+    df['_split'] = np.where(rng.random(len(df)) < 0.7, 'train', 'oot')
+    valid = df.loc[df['_split'] == 'oot'].reset_index(drop=True)
+    cfg = ScorecardConfig(
+        features=('duration.in.month', 'credit.amount', 'age.in.years'),
+        target='creditability',
+        train_filter=lambda d: d['_split'] == 'train',
+        oot_filter=lambda d: d['_split'] == 'oot',
+        output_excel_file=str(tmp_path / 'sc.xlsx'),
+        cv=2,
+        binning_kwargs={
+            'no_cores': 1,
+            'valid': valid,
+            'valid_spec': {'valid_min_rows': 100},
+        },
+        plot_dir=None,
+    )
+    art = build_scorecard(df, None, None, None, None, None, config=cfg)
+    assert isinstance(art, ScorecardArtifacts)
+    # 多变量 valid gate 的 bins 成功进入 sc_bins_to_df，pipeline 才能走完
+    assert len(art.bins) >= 2
+    assert len(art.features) >= 2
